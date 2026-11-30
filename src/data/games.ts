@@ -8,6 +8,7 @@ export const gamesUi = {
     cards: {
       rubik: { icon: '🧊', title: 'Học xoay Rubik', desc: 'Khối Rubik 3D xoay được, dạy giải từng bước cho người mới: có thuật toán chạy thử và nút kiểm tra bước bạn đang làm.' },
       masoi: { icon: '🐺', title: 'Ma Sói', desc: 'Sói giấu mặt, dân làng đi tìm. Phòng online 6 đến 15 người, bàn tròn, chat theo phe và thoại ngay trên web.' },
+      xemchung: { icon: '🎬', title: 'Xem Chung', desc: 'Tạo phòng rồi cùng xem, cùng nghe YouTube: ai cũng chọn bài, dừng, tua được, có chat và thả tim. Tối đa 15 người.' },
       draw: { icon: '✏️', title: 'Vẽ và Đoán Chữ', desc: 'Một người vẽ, cả phòng gõ đoán, đoán càng nhanh càng nhiều điểm. Phòng online 2 đến 8 người, từ tiếng Việt hoặc tiếng Anh.' },
       conmot: { icon: '🎨', title: 'Còn Một!', desc: 'Đổ bài theo màu và số, +2 +4 cộng dồn, quên hô "Còn một!" là bị bắt. Chơi với máy hoặc phòng online tới 8 người.' },
       xidach: { icon: '♠️', title: 'Xì Dách', desc: 'Blackjack kiểu Việt Nam: chơi với máy hoặc mở phòng online tới 8 người, xì bàng, ngũ linh, xét bài. Chip ảo, không dùng tiền thật.' },
@@ -134,6 +135,7 @@ export const gamesUi = {
     cards: {
       rubik: { icon: '🧊', title: 'Learn the Rubik\'s Cube', desc: 'A 3D cube you can turn, with a step-by-step beginner course: algorithms to watch and a button that checks the step you are on.' },
       masoi: { icon: '🐺', title: 'Werewolf', desc: 'Find the hidden wolves. Online rooms for 6 to 15 with a round table, faction chat and built-in voice.' },
+      xemchung: { icon: '🎬', title: 'Watch Together', desc: 'Watch and listen to YouTube in one room: anyone can pick, pause and seek, with chat and reactions. Up to 15.' },
       draw: { icon: '✏️', title: 'Draw & Guess', desc: 'One draws, the room types guesses, faster is worth more. Online rooms for 2 to 8, Vietnamese or English words.' },
       conmot: { icon: '🎨', title: 'Last Card!', desc: 'Shed cards by colour and number, stack +2 and +4, and call your last card. Against the computer or online with up to 8.' },
       xidach: { icon: '♠️', title: 'Xi Dach (Vietnamese Blackjack)', desc: 'Blackjack the Vietnamese way against the computer or in an online room of up to 8: two aces, five-card hands, checking players. Virtual chips, no real money.' },

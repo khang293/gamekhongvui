@@ -8,6 +8,7 @@ const { lang } = Astro.props;
 const g = gamesUi[lang];
 const cards = [
   { key: 'masoi', href: lp(lang, '/masoi/'), ...g.cards.masoi },
+  { key: 'xemchung', href: lp(lang, '/xemchung/'), ...g.cards.xemchung },
   { key: 'billiards', href: lp(lang, '/billiards/'), ...g.cards.billiards },
   { key: 'rubik', href: lp(lang, '/rubik/'), ...g.cards.rubik },
   { key: 'draw', href: lp(lang, '/draw/'), ...g.cards.draw },

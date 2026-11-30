@@ -10,7 +10,7 @@ const TEXT = {
   en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. Messages stay in the room and are not saved.', you: 'You', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
 };
 const EMOJIS = ['😂', '😎', '😭', '😡', '😱', '👍', '👏', '🤝', '💣', '🔥', '🐷', '🎉'];
-const isEmoji = (t: string) => EMOJIS.includes(t);
+const isEmoji = (t: string) => EMOJIS.includes(t) || ['❤️', '😍', '🎵'].includes(t);
 
 const CSS = `
 .gk-chat { position: fixed; right: 8px; top: 68px; z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
