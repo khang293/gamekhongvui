@@ -1,0 +1,869 @@
+---
+import Base from '../../layouts/Base.astro';
+import { lp, type Lang } from '../../i18n';
+import { gamesUi } from '../../data/games';
+import { DAY_CHOICES } from '../../data/wolfGame';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const g = gamesUi[lang];
+const T = {
+  vi: {
+    title: 'Ma Sói', sub: 'Sói giấu mặt, dân làng tìm ra trước khi quá muộn. Phòng online 6 đến 15 người, có chat và thoại.',
+    namePh: 'Tên của bạn', defName: 'Người chơi', create: 'Tạo phòng', codePh: 'Mã phòng', join: 'Vào phòng', connecting: 'Đang kết nối...',
+    note: 'Phòng online chạy qua máy chủ Firebase của Google. Máy chủ phòng giữ vai của mọi người nên chỉ chơi với người quen.',
+    help: 'Cách chơi', close: 'Đóng', leave: 'Rời phòng', leaveConfirm: 'Rời phòng? Nếu bạn là chủ phòng, phòng sẽ đóng.', mute: 'Tắt/bật âm thanh',
+    roomCode: 'Mã phòng', copyCode: 'Chép mã', copyLink: '📋 Mời bạn', copied: 'Đã chép', start: 'Bắt đầu', needMore: 'Cần thêm {n} người', waitHost: 'Chờ chủ phòng bắt đầu',
+    lobbyTitle: 'Chờ thêm người', lobbySub: 'Gửi mã cho bạn bè', dayLen: 'Giờ thảo luận (giây)', roleOpt: 'Vai đặc biệt', roleSetTitle: 'Vai trong ván này', host: 'Chủ phòng', you: 'Bạn', empty: 'Trống',
+    players: '👥 {a}/{b}', alive: '❤️ {a}/{b} còn sống',
+    pRoles: 'Nhận vai', pRolesSub: 'Che màn hình, đừng cho ai xem', pCupid: 'Thần tình yêu', pCupidSub: 'Cupid đang ghép đôi', pNight: 'Đêm thứ {n}', pNightSub: 'Cả làng đang ngủ', pWitch: 'Phù thủy thức giấc', pWitchSub: 'Đêm thứ {n}',
+    pDawn: 'Công bố', pHunter: 'Thợ săn', pHunterSub: 'Phát súng cuối cùng', pDay: 'Ngày thứ {n}', pDaySub: 'Thảo luận xem ai là Sói', pVote: 'Bỏ phiếu treo cổ', pVoteSub: 'Phiếu ai cũng thấy', pOver: 'Hết ván',
+    ready: 'Đã nhớ', readyDone: 'Chờ người khác...', myRole: 'Vai của bạn', showRole: '👁 Xem vai', tapCard: 'Bấm để lật',
+    mates: 'Đồng bọn: {n}', loneWolf: 'Bạn là con Sói duy nhất.', lover: '💘 Bạn yêu {n}. Người này chết thì bạn chết theo.',
+    dead: '💀 Bạn đã chết. Bạn vẫn xem được và nói chuyện với những người đã chết.',
+    pickOne: 'Chạm vào một người', bite: '🐾 Cắn {n}', see: '🔮 Soi {n}', guard: '🛡️ Bảo vệ {n}', shoot: '🏹 Bắn {n}', noShoot: 'Không bắn', vote: 'Bỏ phiếu {n}', voted: 'Đã bầu {n} (đổi được)', skipVote: 'Phiếu trắng', skipped: 'Bạn bỏ phiếu trắng', goVote: '⚖️ Sẵn sàng bỏ phiếu ({a}/{b})', waitVote: 'Chờ mọi người ({a}/{b})',
+    pair: '💘 Ghép {a} và {b}', pairPick: 'Chọn 2 người để ghép đôi ({n}/2)',
+    seenWolf: '🔮 {n} là SÓI!', seenGood: '🔮 {n} không phải Sói', guarded: '🛡️ Đêm nay bạn bảo vệ {n}', bitten: '🐾 Đàn Sói đang nhắm {n}', lastGuard: 'Đêm trước bạn bảo vệ {n}, đêm nay phải chọn người khác.',
+    witchVictim: 'Đêm nay Sói cắn {n}.', witchNone: 'Đêm nay bạn không biết ai bị cắn.', witchNobody: 'Bạn đã hết thuốc cứu.', heal: '💚 Dùng thuốc cứu', poisonHint: 'Muốn đầu độc ai thì chạm vào người đó.', poisonUsed: 'Bạn đã dùng thuốc độc.', witchDo: '🧪 Xong', witchDoPoison: '☠️ Độc {n}',
+    sleeping: '😴 Bạn đang ngủ. Chờ trời sáng.', wait: 'Chờ...',
+    died: '☠️ {n} đã chết', quiet: '🌤️ Đêm bình yên, không ai chết', hanged: '⚖️ {n} bị treo cổ', tie: '🤝 Hòa phiếu, không ai bị treo', shot: '🏹 Thợ săn bắn {n}', noshot: '🏹 Thợ săn không bắn', hunting: '{n} là Thợ săn, đang chọn mục tiêu', huntYou: 'Bạn là Thợ săn! Chọn một người để kéo theo.',
+    leading: 'Đang dẫn: {n}', noVotes: 'Chưa có phiếu nào', whoSus: 'Ai đáng nghi nhất?', choosePrey: 'Chọn con mồi', yourTurn: 'Đến lượt bạn',
+    win: { village: 'DÂN LÀNG THẮNG', wolves: 'BẦY SÓI THẮNG', lovers: 'ĐÔI TÌNH NHÂN THẮNG' }, winSub: { village: 'Sói đã bị diệt hết', wolves: 'Dân làng không còn đủ người chống lại', lovers: 'Tình yêu vượt qua mọi phe' },
+    again: 'Ván mới', toLobby: 'Về phòng chờ', waitAgain: 'Chờ chủ phòng',
+    chatAll: 'Nhắn cả làng...', chatWolf: 'Nhắn cho đồng bọn...', chatDead: 'Nhắn người đã chết...', chatOff: 'Bây giờ không được nói', send: 'Gửi', logLabel: 'Trò chuyện',
+    wolfOnly: '🔒 Chỉ phe Sói thấy', deadOnly: '👻', sJoin: '{n} vào phòng', sLeave: '{n} rời phòng', sNight: '🌙 Đêm thứ {n}. Cả làng đi ngủ.', sDay: '☀️ Trời sáng. Người đã chết không được nói với người sống.', sVote: '⚖️ Đến giờ bỏ phiếu.', sLovers: '💘 Bạn đã được ghép đôi. Bấm "Xem vai" để biết người yêu.', lost: 'Mất kết nối, đang nối lại...',
+    voiceOn: '🎙️ Bật thoại', micOn: '🎙️', micOff: '🔇', voiceOff: 'Tắt thoại', micTitle: 'Bật/tắt mic', voiceAsk: 'Bật thoại sẽ xin quyền dùng micro. Tiếng đi thẳng giữa các máy, nên người trong phòng bật thoại có thể biết địa chỉ mạng (IP) của nhau. Chỉ bật khi chơi với người quen. Tiếp tục?',
+    voiceDenied: 'Không dùng được micro. Hãy cho phép micro cho trang này; nếu đang mở trong Zalo hay Facebook thì mở bằng Chrome hoặc Safari.', voiceNoSupport: 'Trình duyệt này không hỗ trợ thoại.', voiceFail: '⚠️ Không nối được thoại với: {n}. Mạng có thể chặn, hãy thử Wi-Fi khác.', voiceMuted: 'Lúc này bạn không được nói', micHint: '🔇 Phòng đông nên mic đang tắt. Bấm nút 🔇 khi muốn nói, nói xong tắt đi cho đỡ ồn.', setup: '⚙️ Cài đặt và vai trong ván',
+    dayWord: 'giây',
+    roles: {
+      wolf: { icon: '🐺', name: 'Ma Sói', desc: 'Mỗi đêm cùng đồng bọn chọn một người để cắn. Ban ngày giả làm dân.' },
+      villager: { icon: '👤', name: 'Dân làng', desc: 'Không có phép gì. Quan sát, tranh luận và bỏ phiếu cho đúng.' },
+      seer: { icon: '🔮', name: 'Tiên tri', desc: 'Mỗi đêm soi một người để biết người đó có phải Sói không.' },
+      guard: { icon: '🛡️', name: 'Bảo vệ', desc: 'Mỗi đêm che chở một người (được tự che mình), không che cùng một người hai đêm liền.' },
+      witch: { icon: '🧪', name: 'Phù thủy', desc: 'Có một bình cứu và một bình độc, mỗi bình dùng một lần trong cả ván.' },
+      hunter: { icon: '🏹', name: 'Thợ săn', desc: 'Khi chết được bắn theo một người. Chết vì thuốc độc thì không bắn được.' },
+      cupid: { icon: '💘', name: 'Thần tình yêu', desc: 'Đêm đầu ghép đôi hai người. Một người chết, người kia chết theo.' },
+    },
+    guide: [
+      ['Mục tiêu', ['Phe Dân thắng khi diệt hết Sói.', 'Phe Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại.', 'Nếu đôi tình nhân gồm một Sói và một người phe Dân là hai người sống cuối cùng, họ thắng riêng.']],
+      ['Bắt đầu ván', ['Một người tạo phòng, gửi mã hoặc link cho bạn bè. Cần từ 6 đến 15 người.', 'Chủ phòng chọn thời gian thảo luận, vai đặc biệt rồi bấm Bắt đầu.', '6-8 người có 2 Sói, 9-13 người có 3 Sói, 14-15 người có 4 Sói.', 'Mỗi người nhận một vai bí mật. Bấm vào lá bài để xem rồi bấm "Đã nhớ".']],
+      ['Một vòng chơi', ['🌙 Đêm: Sói chọn con mồi, Tiên tri soi, Bảo vệ che chở. Sau đó Phù thủy thức giấc. Chạm vào ghế để chọn rồi bấm nút bên dưới.', '☀️ Sáng: công bố ai đã chết. Vai của người chết được giữ kín tới cuối ván.', '💬 Ngày: người sống thảo luận. Mọi người cùng bấm "Sẵn sàng" thì bỏ phiếu sớm.', '⚖️ Bỏ phiếu: người nhiều phiếu nhất bị treo cổ. Hòa thì không ai bị. Được đổi phiếu khi còn giờ.']],
+      ['Chat và thoại', ['Ban ngày người sống nói, ai cũng nghe.', 'Ban đêm chỉ bầy Sói nói được với nhau.', 'Người đã chết chỉ nói chuyện với nhau, và vẫn nghe được người sống ban ngày.', 'Muốn nói bằng giọng thì bấm "Bật thoại". Web tự khóa và mở tiếng theo lượt. Nên đeo tai nghe để khỏi bị hú.']],
+      ['Mẹo', ['Đừng khoe lá bài, đừng chụp màn hình gửi nhau.', 'Lỡ thoát ra thì vào lại bằng đúng mã phòng, vai và chỗ ngồi vẫn còn.', 'Chủ phòng thoát là phòng đóng, nên chủ phòng giữ màn hình sáng.']],
+    ],
+    rolesTitle: 'Các vai',
+    errs: { noroom: 'Không tìm thấy phòng này.', full: 'Phòng đã đủ 15 người.', started: 'Ván đang diễn ra, đợi ván sau.', version: 'Hai máy đang dùng bản khác nhau, hãy tải lại trang.', timeout: 'Kết nối quá lâu, hãy thử lại.', network: 'Không kết nối được, hãy kiểm tra mạng rồi thử lại.', closed: 'Phòng đã đóng.', hostLeft: 'Chủ phòng đã rời, phòng đóng.', lost: 'Mất kết nối với phòng.', kicked: 'Bạn đã bị mời ra khỏi phòng.', badmsg: 'Mã này là phòng của trò khác.', badcode: 'Mã phòng gồm 5 ký tự.' },
+  },
+  en: {
+    title: 'Werewolf', sub: 'Wolves hide among you. Find them before it is too late. Online rooms for 6 to 15, with chat and voice.',
+    namePh: 'Your name', defName: 'Player', create: 'Create room', codePh: 'Room code', join: 'Join', connecting: 'Connecting...',
+    note: 'Online rooms run through Google Firebase. The host device holds everyone\'s role, so only play with people you know.',
+    help: 'How to play', close: 'Close', leave: 'Leave room', leaveConfirm: 'Leave the room? If you are the host, the room closes.', mute: 'Sound on/off',
+    roomCode: 'Room code', copyCode: 'Copy code', copyLink: '📋 Invite', copied: 'Copied', start: 'Start', needMore: '{n} more players needed', waitHost: 'Waiting for the host to start',
+    lobbyTitle: 'Waiting for players', lobbySub: 'Send the code to friends', dayLen: 'Discussion time (seconds)', roleOpt: 'Special roles', roleSetTitle: 'Roles in this game', host: 'Host', you: 'You', empty: 'Empty',
+    players: '👥 {a}/{b}', alive: '❤️ {a}/{b} alive',
+    pRoles: 'Your role', pRolesSub: 'Keep your screen hidden', pCupid: 'Cupid', pCupidSub: 'Cupid is pairing lovers', pNight: 'Night {n}', pNightSub: 'The village sleeps', pWitch: 'The Witch wakes', pWitchSub: 'Night {n}',
+    pDawn: 'News', pHunter: 'The Hunter', pHunterSub: 'One last shot', pDay: 'Day {n}', pDaySub: 'Who is a wolf?', pVote: 'Lynch vote', pVoteSub: 'Votes are public', pOver: 'Game over',
+    ready: 'Got it', readyDone: 'Waiting for others...', myRole: 'Your role', showRole: '👁 My role', tapCard: 'Tap to flip',
+    mates: 'Pack: {n}', loneWolf: 'You are the only wolf.', lover: '💘 You love {n}. If they die, you die too.',
+    dead: '💀 You are dead. You can still watch and talk with the other dead players.',
+    pickOne: 'Tap a player', bite: '🐾 Bite {n}', see: '🔮 Inspect {n}', guard: '🛡️ Guard {n}', shoot: '🏹 Shoot {n}', noShoot: 'Do not shoot', vote: 'Vote {n}', voted: 'Voted {n} (can change)', skipVote: 'Abstain', skipped: 'You abstained', goVote: '⚖️ Ready to vote ({a}/{b})', waitVote: 'Waiting ({a}/{b})',
+    pair: '💘 Pair {a} and {b}', pairPick: 'Pick 2 lovers ({n}/2)',
+    seenWolf: '🔮 {n} is a WOLF!', seenGood: '🔮 {n} is not a wolf', guarded: '🛡️ Tonight you guard {n}', bitten: '🐾 The pack is aiming at {n}', lastGuard: 'You guarded {n} last night, choose someone else.',
+    witchVictim: 'Tonight the wolves bit {n}.', witchNone: 'You do not know who was bitten tonight.', witchNobody: 'Your healing potion is gone.', heal: '💚 Use healing potion', poisonHint: 'To poison someone, tap them.', poisonUsed: 'Your poison is gone.', witchDo: '🧪 Done', witchDoPoison: '☠️ Poison {n}',
+    sleeping: '😴 You are asleep. Wait for dawn.', wait: 'Waiting...',
+    died: '☠️ {n} died', quiet: '🌤️ A quiet night, nobody died', hanged: '⚖️ {n} was lynched', tie: '🤝 Tie, nobody is lynched', shot: '🏹 The Hunter shot {n}', noshot: '🏹 The Hunter held fire', hunting: '{n} is the Hunter and is taking aim', huntYou: 'You are the Hunter! Pick someone to take with you.',
+    leading: 'Leading: {n}', noVotes: 'No votes yet', whoSus: 'Who looks suspicious?', choosePrey: 'Pick your prey', yourTurn: 'Your turn',
+    win: { village: 'THE VILLAGE WINS', wolves: 'THE WOLVES WIN', lovers: 'THE LOVERS WIN' }, winSub: { village: 'Every wolf is gone', wolves: 'Too few villagers remain', lovers: 'Love beat both sides' },
+    again: 'New game', toLobby: 'Back to lobby', waitAgain: 'Waiting for the host',
+    chatAll: 'Message the village...', chatWolf: 'Message your pack...', chatDead: 'Message the dead...', chatOff: 'You cannot talk now', send: 'Send', logLabel: 'Chat',
+    wolfOnly: '🔒 Wolves only', deadOnly: '👻', sJoin: '{n} joined', sLeave: '{n} left', sNight: '🌙 Night {n}. The village sleeps.', sDay: '☀️ Morning. The dead cannot talk to the living.', sVote: '⚖️ Time to vote.', sLovers: '💘 You have been paired. Tap "My role" to see your lover.', lost: 'Connection lost, reconnecting...',
+    voiceOn: '🎙️ Voice', micOn: '🎙️', micOff: '🔇', voiceOff: 'Leave voice', micTitle: 'Mic on/off', voiceAsk: 'Voice asks for microphone access. Audio goes directly between devices, so people in the room with voice on can learn each other\'s network (IP) address. Only use it with people you know. Continue?',
+    voiceDenied: 'Cannot use the microphone. Allow it for this site; if you are inside another app\'s browser, open the page in Chrome or Safari.', voiceNoSupport: 'This browser does not support voice.', voiceFail: '⚠️ No voice connection with: {n}. Your network may block it, try another Wi-Fi.', voiceMuted: 'You cannot talk right now', micHint: '🔇 Big room, so your mic starts muted. Tap 🔇 to talk and mute again afterwards.', setup: '⚙️ Game settings and roles',
+    dayWord: 'seconds',
+    roles: {
+      wolf: { icon: '🐺', name: 'Werewolf', desc: 'Each night pick a victim with your pack. Pretend to be a villager by day.' },
+      villager: { icon: '👤', name: 'Villager', desc: 'No powers. Watch, argue and vote well.' },
+      seer: { icon: '🔮', name: 'Seer', desc: 'Each night inspect one player to learn whether they are a wolf.' },
+      guard: { icon: '🛡️', name: 'Guard', desc: 'Each night protect one player (yourself too), never the same one twice in a row.' },
+      witch: { icon: '🧪', name: 'Witch', desc: 'One healing and one poison potion, each usable once per game.' },
+      hunter: { icon: '🏹', name: 'Hunter', desc: 'When you die, shoot one player. No shot if you die by poison.' },
+      cupid: { icon: '💘', name: 'Cupid', desc: 'On the first night pair two lovers. If one dies, so does the other.' },
+    },
+    guide: [
+      ['Goal', ['The village wins when every wolf is dead.', 'The wolves win when they are at least as many as everyone else alive.', 'If two lovers, one wolf and one villager, are the last two alive, they win on their own.']],
+      ['Setting up', ['One player creates a room and shares the code or link. 6 to 15 players.', 'The host picks discussion time and special roles, then starts.', '6-8 players: 2 wolves. 9-13: 3 wolves. 14-15: 4 wolves.', 'Everyone gets a secret role. Flip the card, then tap "Got it".']],
+      ['A round', ['🌙 Night: wolves pick a victim, the Seer inspects, the Guard protects. Then the Witch wakes. Tap a seat, then the button below.', '☀️ Dawn: deaths are announced. Roles stay hidden until the game ends.', '💬 Day: the living discuss. If everyone taps "Ready", voting starts early.', '⚖️ Vote: the most voted player is lynched. A tie lynches nobody. You may change your vote while time lasts.']],
+      ['Chat and voice', ['By day the living talk and everyone hears.', 'At night only the wolves can talk to each other.', 'The dead talk among themselves and still hear the living by day.', 'Tap "Voice" to speak. The game mutes and unmutes by turn. Headphones prevent feedback.']],
+      ['Tips', ['Do not show your card or share screenshots.', 'If you drop out, rejoin with the same code: your role and seat are kept.', 'If the host leaves the room closes, so the host should keep the screen on.']],
+    ],
+    rolesTitle: 'Roles',
+    errs: { noroom: 'Room not found.', full: 'The room already has 15 players.', started: 'A game is in progress, wait for the next one.', version: 'The two devices run different versions, please reload.', timeout: 'Connecting took too long, try again.', network: 'Could not connect, check your network and try again.', closed: 'The room has closed.', hostLeft: 'The host left, the room is closed.', lost: 'Lost the connection to the room.', kicked: 'You were removed from the room.', badmsg: 'That code belongs to another game.', badcode: 'A room code has 5 characters.' },
+  },
+}[lang];
+---
+<Base lang={lang} title={T.title} description={T.sub} noindex>
+  <p class="meta"><a href={lp(lang, '/')}>{g.back}</a></p>
+  <h1>{T.title}</h1>
+  <p class="meta">{T.sub}</p>
+
+  <div id="ms-root" data-ui={JSON.stringify(T)}>
+    <div id="ms-app">
+      <div class="ms-sky" id="ms-sky" aria-hidden="true">
+        <span class="orb"></span>
+        <svg class="village" viewBox="0 0 420 190" preserveAspectRatio="none"><path d="M0 190V130l30-26 30 26v-14l18-40 18 40v24h22v-34l34-28 34 28v44h26l20-52 20 52h24v-30l28-24 28 24v-8l16-44 16 44v22h26v-26l30-22v120z"/></svg>
+      </div>
+
+      <div id="ms-setup">
+        <div class="ms-hero">🐺<span>🌕</span></div>
+        <input id="ms-name" class="ms-input" type="text" maxlength="16" autocomplete="nickname" placeholder={T.namePh} aria-label={T.namePh} />
+        <button type="button" class="ms-btn" id="ms-create">🌐 {T.create}</button>
+        <div class="ms-row"><input id="ms-code" class="ms-input ms-codein" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={T.codePh} aria-label={T.codePh} /><button type="button" class="ms-btn ghost" id="ms-join">🔑 {T.join}</button></div>
+        <button type="button" class="ms-btn ghost" data-help>📖 {T.help}</button>
+        <p class="ms-err" id="ms-err" aria-live="polite"></p>
+        <p class="ms-small">{T.note}</p>
+      </div>
+
+      <div id="ms-room" hidden>
+        <header class="ms-head">
+          <span class="ic" id="ms-ic"></span>
+          <div><b id="ms-title"></b><small id="ms-subtitle"></small></div>
+          <span class="ms-count" id="ms-count"></span>
+        </header>
+        <div class="ms-tools">
+          <button type="button" id="ms-role" hidden>{T.showRole}</button>
+          <button type="button" id="ms-voice">{T.voiceOn}</button>
+          <button type="button" id="ms-mic" hidden title={T.micTitle} aria-label={T.micTitle}></button>
+          <button type="button" id="ms-voiceoff" hidden title={T.voiceOff} aria-label={T.voiceOff}>⏏️</button>
+          <span class="grow"></span>
+          <button type="button" data-help aria-label={T.help} title={T.help}>📖</button>
+          <span class="ms-snd" id="ms-snd"></span>
+          <button type="button" id="ms-quit" aria-label={T.leave} title={T.leave}>✕</button>
+        </div>
+        <p class="ms-banner" id="ms-banner" hidden></p>
+
+        <div class="ms-table" id="ms-table">
+          <div class="felt" id="ms-felt"></div>
+          <svg class="lines" id="ms-lines"></svg>
+          <div class="centre" id="ms-centre"></div>
+        </div>
+
+        <div class="ms-body" id="ms-body">
+        <div class="ms-note" id="ms-note" hidden></div>
+
+        <div id="ms-lobby" hidden>
+          <div class="ms-note ms-codebox">{T.roomCode} <strong id="ms-bigcode"></strong><button type="button" id="ms-copycode">{T.copyCode}</button></div>
+          <details class="ms-setupbox"><summary>{T.setup}</summary>
+          <div id="ms-settings">
+            <small>{T.dayLen}</small>
+            <div class="ms-opts">{DAY_CHOICES.map((n) => <button type="button" data-day={n}>{n}</button>)}</div>
+            <small>{T.roleOpt}</small>
+            <div class="ms-opts">{(['guard', 'witch', 'hunter', 'cupid'] as const).map((k) => <button type="button" data-opt={k}>{T.roles[k].icon} {T.roles[k].name}</button>)}</div>
+          </div>
+          <small>{T.roleSetTitle}</small>
+          <div class="ms-roleset" id="ms-roleset"></div>
+          </details>
+        </div>
+
+        <div id="ms-chatbox">
+          <div class="ms-log" id="ms-log" aria-live="polite" aria-label={T.logLabel}></div>
+          <form class="ms-say" id="ms-form"><input id="ms-msg" type="text" maxlength="120" autocomplete="off" enterkeyhint="send" /><button type="submit" class="ms-btn">{T.send}</button></form>
+        </div>
+
+        </div>
+
+        <p class="ms-warn" id="ms-voicewarn" hidden></p>
+        <footer class="ms-foot">
+          <div class="ms-acts" id="ms-acts"></div>
+        </footer>
+      </div>
+
+      <div class="ms-modal" id="ms-modal" hidden role="dialog" aria-modal="true"></div>
+    </div>
+
+    <template id="ms-guide">
+      <h2>📖 {T.help}</h2>
+      {T.guide.map(([title, items]) => (<><h3>{title as string}</h3><ul>{(items as string[]).map((x) => <li>{x}</li>)}</ul></>))}
+      <h3>{T.rolesTitle}</h3>
+      <dl>{Object.values(T.roles).map((r) => (<><dt>{r.icon} {r.name}</dt><dd>{r.desc}</dd></>))}</dl>
+    </template>
+  </div>
+</Base>
+
+<script>
+  import { sfx, mountMute } from '../../data/sfx';
+  import { MIN_PLAYERS, MAX_PLAYERS, roleSet, type WState, type WLog, type Role } from '../../data/wolfGame';
+  import { WNetHost, WNetClient, type WViewHooks, type Rtc } from '../../data/wolfNet';
+  import { WolfVoice } from '../../data/wolfVoice';
+  import { FirebaseTransport } from '../../data/net/firebaseTransport';
+  import { normCode, validCode, sanitizeName, RoomError } from '../../data/net/room';
+  import { guardLeave } from '../../data/net/leaveGuard';
+
+  const root = document.getElementById('ms-root') as HTMLElement;
+  const T = JSON.parse(root.dataset.ui || '{}');
+  const fmt = (s: string, o: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(o[k] ?? ''));
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const el = (tag: string, cls = '', text = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const btn = (text: string, act: () => void, cls = 'ms-btn') => { const b = el('button', cls, text) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', act); return b; };
+  const AVATARS = ['🦊', '🐼', '🐯', '🐸', '🐨', '🐵', '🐰', '🐻', '🦁', '🐹', '🐷', '🐮', '🐧', '🦉', '🐙'];
+
+  let ctl: { kind: 'host'; host: WNetHost } | { kind: 'client'; client: WNetClient } | null = null;
+  let cur: WState | null = null;
+  let session = 0, deadline = 0, lost = false;
+  let sel: number[] = [], useHeal = false, phaseKey = '';
+
+  const send = (p: Record<string, unknown>) => { if (ctl?.kind === 'host') ctl.host.send(p); else ctl?.client.send(p); };
+  const player = (slot: number) => cur?.players.find((p) => p.slot === slot);
+  const nameOf = (slot: number) => player(slot)?.name || '?';
+  const names = (list: number[]) => list.map(nameOf).join(', ');
+  const me = () => (cur ? player(cur.mySlot) : undefined);
+
+  // ---------- thoại ----------
+  const voice = new WolfVoice({
+    signal: (peer, v, to, kind, sdp) => send({ type: 'rtc', peer, v, to, kind, sdp }),
+    announce: (v) => { if (ctl) send({ type: 'voice', v }); },
+    onChange: () => paintVoice(),
+  });
+  $('ms-voice').addEventListener('click', async () => {
+    if (!cur) return;
+    if (!WolfVoice.supported()) return alert(T.voiceNoSupport);
+    if (!confirm(T.voiceAsk)) return;
+    try { await voice.start(cur); if (!voice.micOn) addLine('sys', T.micHint); } catch { alert(T.voiceDenied); }
+    paintVoice();
+  });
+  $('ms-mic').addEventListener('click', () => voice.setMic(!voice.micOn));
+  $('ms-voiceoff').addEventListener('click', () => voice.stop());
+  function paintVoice() {
+    $('ms-voice').hidden = voice.on;
+    $('ms-mic').hidden = $('ms-voiceoff').hidden = !voice.on;
+    if (!voice.on) { $('ms-voicewarn').hidden = true; return; }
+    const allowed = !!cur && (cur.chat !== '');
+    const mic = $('ms-mic');
+    mic.textContent = voice.micOn && allowed ? T.micOn : T.micOff;
+    mic.classList.toggle('live', voice.micOn && allowed);
+    mic.title = allowed ? T.micTitle : T.voiceMuted;
+  }
+  // viền xanh quanh người đang nói
+  setInterval(() => {
+    if (!voice.on || !cur) { for (const s of seatEls.values()) s.classList.remove('talk'); $('ms-voicewarn').hidden = true; return; }
+    const st = voice.status();
+    for (const [slot, node] of seatEls) node.classList.toggle('talk', st.talking.has(slot));
+    $('ms-voicewarn').hidden = !st.failed.size;
+    if (st.failed.size) $('ms-voicewarn').textContent = fmt(T.voiceFail, { n: names([...st.failed]) });
+  }, 200);
+
+  // ---------- chat ----------
+  const logBox = $('ms-log');
+  function addLine(cls: string, text: string, who = '') {
+    const line = el('p', cls);
+    if (who) line.append(el('b', '', who), document.createTextNode(text)); else line.textContent = text;
+    const stick = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+    logBox.appendChild(line);
+    while (logBox.childElementCount > 120) logBox.firstElementChild!.remove();
+    if (stick || (cur && who === T.you)) logBox.scrollTop = logBox.scrollHeight;
+  }
+  let nightNo = 0;
+  function addLog(l: WLog) {
+    if (l.kind === 'sys') {
+      if (l.code === 'night') addLine('sys', fmt(T.sNight, { n: ++nightNo }));
+      else if (l.code === 'day') addLine('sys', T.sDay);
+      else if (l.code === 'vote') addLine('sys', T.sVote);
+      else if (l.code === 'lovers') addLine('sys', T.sLovers);
+      else if (l.code === 'join' || l.code === 'leave') addLine('sys', fmt(l.code === 'join' ? T.sJoin : T.sLeave, { n: l.name }));
+      return;
+    }
+    const who = cur && l.slot === cur.mySlot ? T.you : l.name;
+    addLine(l.kind, l.text, l.kind === 'wolf' ? `🐺 ${who}` : l.kind === 'dead' ? `👻 ${who}` : who);
+    if (cur && l.slot !== cur.mySlot) sfx.play('tap', 0.3);
+  }
+  const msgIn = $('ms-msg') as HTMLInputElement;
+  $('ms-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = msgIn.value.trim();
+    if (!t || lost || !cur?.chat) return;
+    send({ type: 'say', text: t }); msgIn.value = '';
+  });
+
+  // ---------- bàn tròn ----------
+  const table = $('ms-table');
+  const seatEls = new Map<number, HTMLButtonElement>();
+  /** ghế quanh bàn: ghế của mình luôn ở dưới cùng */
+  function order(s: WState): number[] {
+    const list = s.players.map((p) => p.slot);
+    if (s.phase === 'lobby') return list;
+    const at = Math.max(0, list.indexOf(s.mySlot));
+    return [...list.slice(at), ...list.slice(0, at)];
+  }
+  function selectable(s: WState, slot: number): boolean {
+    const p = player(slot), my = me();
+    if (!p || !my || lost) return false;
+    if (s.phase === 'cupid') return my.role === 'cupid';
+    if (s.phase === 'hunter') return s.hunter === s.mySlot && p.alive;
+    if (!my.alive || !p.alive) return false;
+    if (s.phase === 'night') {
+      if (my.role === 'wolf') return p.role !== 'wolf';
+      if (my.role === 'seer') return s.picked < 0 && slot !== s.mySlot;
+      if (my.role === 'guard') return s.picked < 0 && slot !== s.lastGuard;
+      return false;
+    }
+    if (s.phase === 'witch') return my.role === 'witch' && s.poison && slot !== s.mySlot;
+    if (s.phase === 'vote') return slot !== s.mySlot;
+    return false;
+  }
+  function tapSeat(slot: number) {
+    const s = cur;
+    if (!s || !selectable(s, slot)) return;
+    if (s.phase === 'cupid') sel = sel.includes(slot) ? sel.filter((x) => x !== slot) : [...sel.slice(-1), slot];
+    else sel = sel[0] === slot ? [] : [slot];
+    sfx.play('select', 0.5);
+    drawTable(); drawActions();
+  }
+  function drawTable() {
+    const s = cur;
+    if (!s) return;
+    const lobby = s.phase === 'lobby';
+    const seats = order(s);
+    const total = lobby ? Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, seats.length + 1)) : seats.length;
+    const full = table.clientWidth;
+    // màn hình thấp thì thu bàn lại để còn chỗ cho chat (304px là cỡ nhỏ nhất mà 15 ghế không đè nhau)
+    const W = Math.min(full, Math.max(304, innerHeight - 400));
+    if (!full || !total) return;
+    const pad = (full - W) / 2;
+    const r = W / 2 - 31, cx = pad + W / 2, cy = r + 32;
+    table.style.height = cy + r + 34 + 'px';
+    const at = (i: number) => { const a = Math.PI / 2 + (i * 2 * Math.PI) / total; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; };
+    const f = r - 36;
+    Object.assign($('ms-felt').style, { left: cx - f + 'px', top: cy - f + 'px', width: 2 * f + 'px', height: 2 * f + 'px' });
+    Object.assign($('ms-centre').style, { left: cx + 'px', top: cy + 'px', width: Math.max(150, 2 * f - 16) + 'px' });
+
+    const used = new Set<number>();
+    const where = new Map<number, { x: number; y: number }>();
+    for (let i = 0; i < total; i++) {
+      const slot = i < seats.length ? seats[i] : -100 - i; // ghế trống ở phòng chờ
+      const p = player(slot);
+      used.add(slot);
+      let node = seatEls.get(slot);
+      if (!node) {
+        node = el('button', 'seat') as HTMLButtonElement; node.type = 'button';
+        const av = el('span', 'av');
+        av.append(el('span', 'face'), el('span', 'badge tl'), el('span', 'badge tr'));
+        node.append(av, el('span', 'nm'));
+        node.addEventListener('click', () => tapSeat(slot));
+        node.style.setProperty('--h', String((Math.abs(slot) * 67) % 360));
+        seatEls.set(slot, node);
+        table.appendChild(node);
+      }
+      const pos = at(i);
+      where.set(slot, pos);
+      node.style.left = pos.x + 'px'; node.style.top = pos.y + 'px';
+      const dead = !!p && !p.alive;
+      const [face, tl, tr] = [node.querySelector('.face')!, node.querySelector('.tl')!, node.querySelector('.tr')!];
+      face.textContent = !p ? '+' : dead && s.phase !== 'over' ? '💀' : AVATARS[slot % AVATARS.length];
+      let left = '', right = '', vote = false;
+      if (p) {
+        if (s.phase === 'over') { left = dead ? '💀' : ''; right = p.role ? T.roles[p.role].icon : ''; }
+        else {
+          if (p.role === 'wolf') left = '🐺';
+          const look = s.seen.find((x) => x.slot === slot);
+          if (look) left = look.wolf ? '🐺' : '✅';
+          if (s.lover === slot) left = '💘';
+          const count = s.votes.filter(([, t]) => t === slot).length;
+          if (count) { right = String(count); vote = true; }
+          else if ((s.phase === 'roles' || s.phase === 'day') && p.ready) right = '✔️';
+          else if (lobby && p.voice) right = '🎙️';
+          else if (!p.online) right = '📴';
+          else if (p.voice && s.hear.includes(slot)) right = '🎙️';
+        }
+      }
+      tl.textContent = left; tr.textContent = right; tr.classList.toggle('vote', vote);
+      const nm = node.querySelector('.nm')!;
+      nm.textContent = !p ? T.empty : slot === s.mySlot ? T.you : p.name;
+      node.title = p?.name || '';
+      node.classList.toggle('me', slot === s.mySlot);
+      node.classList.toggle('dead', dead && s.phase !== 'over');
+      node.classList.toggle('empty', !p);
+      node.classList.toggle('off', !!p && !p.online);
+      const can = !!p && selectable(s, slot);
+      node.classList.toggle('can', can);
+      node.classList.toggle('sel', can && sel.includes(slot));
+      node.tabIndex = can ? 0 : -1;
+    }
+    for (const [slot, node] of seatEls) if (!used.has(slot)) { node.remove(); seatEls.delete(slot); }
+
+    const lines = $('ms-lines');
+    lines.replaceChildren(...s.votes.map(([a, b]) => {
+      const p = where.get(a), q = where.get(b);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      if (p && q) path.setAttribute('d', `M${p.x} ${p.y} Q${(p.x + q.x) / 4 + cx / 2} ${(p.y + q.y) / 4 + cy / 2} ${q.x} ${q.y}`);
+      return path;
+    }));
+  }
+  new ResizeObserver(() => drawTable()).observe(table);
+  window.addEventListener('resize', () => drawTable());
+
+  // ---------- giữa bàn, dòng ghi chú, nút ----------
+  function newsText(s: WState): string {
+    const n = names(s.news.dead);
+    switch (s.news.kind) {
+      case 'dawn': return fmt(T.died, { n });
+      case 'quiet': return T.quiet;
+      case 'hang': return fmt(T.hanged, { n });
+      case 'tie': return T.tie;
+      case 'shot': return fmt(T.shot, { n });
+      case 'noshot': return T.noshot;
+      default: return '';
+    }
+  }
+  function drawCentre() {
+    const s = cur!;
+    const box = $('ms-centre');
+    const left = deadline && s.phase !== 'over' && s.phase !== 'lobby' ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : -1;
+    const clock = left >= 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+    let big = '', title = '', sub = '';
+    const my = me();
+    if (lost) { big = '📡'; title = T.lost; }
+    else if (s.phase === 'lobby') { big = '🌕'; title = T.lobbyTitle; sub = T.lobbySub; }
+    else if (s.phase === 'roles') { title = T.pRoles; sub = T.pRolesSub; }
+    else if (s.phase === 'cupid') { big = '💘'; title = T.pCupid; sub = my?.role === 'cupid' ? T.yourTurn : T.pCupidSub; }
+    else if (s.phase === 'night') { big = '🌙'; title = my?.alive && my.role === 'wolf' ? T.choosePrey : my?.alive && (my.role === 'seer' || my.role === 'guard') && s.picked < 0 ? T.yourTurn : T.pNightSub; }
+    else if (s.phase === 'witch') { big = '🧪'; title = my?.alive && my.role === 'witch' ? T.yourTurn : T.pWitch; }
+    else if (s.phase === 'dawn' || s.phase === 'verdict') { big = '📜'; title = newsText(s); }
+    else if (s.phase === 'hunter') { big = '🏹'; title = s.hunter === s.mySlot ? T.yourTurn : fmt(T.hunting, { n: nameOf(s.hunter) }); }
+    else if (s.phase === 'day') { title = newsText(s) || T.whoSus; sub = T.whoSus === title ? '' : T.whoSus; }
+    else if (s.phase === 'vote') {
+      const count = new Map<number, number>();
+      for (const [, t] of s.votes) count.set(t, (count.get(t) || 0) + 1);
+      const top = Math.max(0, ...count.values());
+      title = top ? fmt(T.leading, { n: names([...count].filter(([, c]) => c === top).map(([t]) => t)) }) : T.noVotes;
+    } else if (s.phase === 'over' && s.winner) { big = '🎉'; title = T.win[s.winner]; sub = T.winSub[s.winner]; }
+    const nodes: HTMLElement[] = [];
+    if (big) nodes.push(el('div', 'big', big));
+    if (clock) nodes.push(el('div', 'time' + (left <= 10 ? ' hurry' : ''), clock));
+    nodes.push(el('b', '', title));
+    if (sub) nodes.push(el('small', '', sub));
+    box.replaceChildren(...nodes);
+  }
+
+  function notes(s: WState): string[] {
+    const my = me(), out: string[] = [];
+    if (!my || s.phase === 'lobby' || s.phase === 'over') return out;
+    if (!my.alive && s.phase !== 'hunter') out.push(T.dead);
+    if (!my.alive && !(s.phase === 'hunter' && s.hunter === s.mySlot)) return out;
+    if (s.phase === 'hunter' && s.hunter === s.mySlot) out.push(T.huntYou);
+    if (s.phase === 'night') {
+      if (my.role === 'seer' && s.picked >= 0) { const look = s.seen.find((x) => x.slot === s.picked); if (look) out.push(fmt(look.wolf ? T.seenWolf : T.seenGood, { n: nameOf(look.slot) })); }
+      else if (my.role === 'guard') { if (s.picked >= 0) out.push(fmt(T.guarded, { n: nameOf(s.picked) })); else if (s.lastGuard >= 0) out.push(fmt(T.lastGuard, { n: nameOf(s.lastGuard) })); else out.push(T.roles.guard.desc); }
+      else if (my.role === 'seer') out.push(T.roles.seer.desc);
+      else if (my.role === 'wolf') { if (s.picked >= 0) out.push(fmt(T.bitten, { n: nameOf(s.picked) })); }
+      else out.push(T.sleeping);
+    }
+    if (s.phase === 'witch') {
+      if (my.role !== 'witch') out.push(T.sleeping);
+      else {
+        out.push(s.victim >= 0 ? fmt(T.witchVictim, { n: nameOf(s.victim) }) : s.heal ? T.witchNone : T.witchNobody);
+        out.push(s.poison ? T.poisonHint : T.poisonUsed);
+      }
+    }
+    return out;
+  }
+
+  function drawActions() {
+    const s = cur;
+    if (!s) return;
+    const acts = $('ms-acts'), my = me(), list: HTMLElement[] = [];
+    const one = sel[0] ?? -1;
+    const host = ctl?.kind === 'host';
+    const confirmBtn = (label: string, payload: () => Record<string, unknown>, ready = one >= 0) => {
+      const b = btn(ready ? label : T.pickOne, () => { send(payload()); sfx.play('click'); sel = []; drawTable(); drawActions(); }) as HTMLButtonElement;
+      b.disabled = !ready || lost;
+      return b;
+    };
+    if (s.phase === 'lobby') {
+      const invite = btn(T.copyLink, () => copy(invite, `${location.origin}${location.pathname}?room=${s.code}`), 'ms-btn ghost');
+      list.push(invite);
+      const n = s.players.filter((p) => p.online).length;
+      const start = btn(host ? (n < MIN_PLAYERS ? fmt(T.needMore, { n: MIN_PLAYERS - n }) : T.start) : T.waitHost, () => { if (ctl?.kind === 'host') ctl.host.start(); }) as HTMLButtonElement;
+      start.disabled = !host || n < MIN_PLAYERS;
+      list.push(start);
+    } else if (s.phase === 'roles') {
+      const b = btn(my?.ready ? T.readyDone : T.ready, () => send({ type: 'ready' })) as HTMLButtonElement;
+      b.disabled = !!my?.ready;
+      list.push(b);
+    } else if (s.phase === 'cupid' && my?.role === 'cupid') {
+      const b = btn(sel.length === 2 ? fmt(T.pair, { a: nameOf(sel[0]), b: nameOf(sel[1]) }) : fmt(T.pairPick, { n: sel.length }), () => { send({ type: 'cupid', a: sel[0], b: sel[1] }); sel = []; }) as HTMLButtonElement;
+      b.disabled = sel.length !== 2;
+      list.push(b);
+    } else if (s.phase === 'night' && my?.alive) {
+      if (my.role === 'wolf') list.push(confirmBtn(fmt(T.bite, { n: nameOf(one) }), () => ({ type: 'night', t: one })));
+      else if (my.role === 'seer' && s.picked < 0) list.push(confirmBtn(fmt(T.see, { n: nameOf(one) }), () => ({ type: 'night', t: one })));
+      else if (my.role === 'guard' && s.picked < 0) list.push(confirmBtn(fmt(T.guard, { n: nameOf(one) }), () => ({ type: 'night', t: one })));
+    } else if (s.phase === 'witch' && my?.alive && my.role === 'witch') {
+      if (s.victim >= 0) list.push(btn((useHeal ? '✔️ ' : '') + T.heal, () => { useHeal = !useHeal; drawActions(); }, 'ms-btn ghost' + (useHeal ? ' on' : '')));
+      list.push(btn(one >= 0 ? fmt(T.witchDoPoison, { n: nameOf(one) }) : T.witchDo, () => { send({ type: 'witch', heal: useHeal, t: one }); sel = []; $('ms-acts').replaceChildren(); }));
+    } else if (s.phase === 'hunter' && s.hunter === s.mySlot) {
+      list.push(btn(T.noShoot, () => send({ type: 'shoot', t: -1 }), 'ms-btn ghost'), confirmBtn(fmt(T.shoot, { n: nameOf(one) }), () => ({ type: 'shoot', t: one })));
+    } else if (s.phase === 'day' && my?.alive) {
+      const alive = s.players.filter((p) => p.alive && p.online);
+      const done = alive.filter((p) => p.ready).length;
+      const b = btn(fmt(my.ready ? T.waitVote : T.goVote, { a: done, b: alive.length }), () => send({ type: 'ready' })) as HTMLButtonElement;
+      b.disabled = my.ready;
+      list.push(b);
+    } else if (s.phase === 'vote' && my?.alive) {
+      list.push(btn(T.skipVote, () => { send({ type: 'vote', t: -1 }); sel = []; drawTable(); drawActions(); }, 'ms-btn ghost'));
+      const b = btn(one >= 0 && one !== s.picked ? fmt(T.vote, { n: nameOf(one) }) : s.picked >= 0 ? fmt(T.voted, { n: nameOf(s.picked) }) : T.pickOne, () => { send({ type: 'vote', t: one }); sfx.play('click'); sel = []; drawTable(); drawActions(); }) as HTMLButtonElement;
+      b.disabled = one < 0 || one === s.picked || lost;
+      list.push(b);
+    } else if (s.phase === 'over') {
+      if (host) list.push(btn(T.toLobby, () => { if (ctl?.kind === 'host') ctl.host.again(); }, 'ms-btn ghost'), btn(T.again, () => { if (ctl?.kind === 'host') ctl.host.start(); }));
+      else { const b = btn(T.waitAgain, () => {}) as HTMLButtonElement; b.disabled = true; list.push(b); }
+    }
+    acts.replaceChildren(...list);
+  }
+
+  // ---------- lá bài, cách chơi ----------
+  const modal = $('ms-modal');
+  let modalKind: '' | 'help' | 'role' = '';
+  // đang mở bảng thì đưa cả khung lên trên nút toàn màn hình của trang
+  const lift = (on: boolean) => $('ms-app').toggleAttribute('data-modal', on);
+  function closeModal() { modal.hidden = true; modalKind = ''; modal.replaceChildren(); lift(false); }
+  function openHelp() {
+    const box = el('div', 'ms-sheet');
+    box.append((($('ms-guide') as HTMLTemplateElement).content.cloneNode(true)), btn(T.close, closeModal));
+    modal.replaceChildren(box); modal.hidden = false; modalKind = 'help'; lift(true);
+    box.scrollTop = 0;
+  }
+  function openRole() {
+    const s = cur, my = me();
+    if (!s || !my?.role) return;
+    const r = T.roles[my.role as Role];
+    const card = el('button', 'ms-flip') as HTMLButtonElement; card.type = 'button';
+    const inner = el('i');
+    const back = el('span', 'face back'); back.append(el('span', 'big', '🌙'), el('b', '', T.tapCard));
+    const front = el('span', 'face front ' + my.role);
+    front.append(el('span', 'big', r.icon), el('b', '', r.name), el('span', '', r.desc));
+    if (my.role === 'wolf') { const mates = s.players.filter((p) => p.role === 'wolf' && p.slot !== s.mySlot); front.append(el('strong', '', mates.length ? fmt(T.mates, { n: mates.map((p) => p.name).join(', ') }) : T.loneWolf)); }
+    if (s.lover >= 0) front.append(el('strong', '', fmt(T.lover, { n: nameOf(s.lover) })));
+    inner.append(back, front); card.append(inner);
+    card.addEventListener('click', () => { card.classList.toggle('on'); sfx.play('flip'); });
+    modal.replaceChildren(card, btn(T.close, closeModal, 'ms-btn ghost'));
+    modal.hidden = false; modalKind = 'role'; lift(true);
+  }
+  document.querySelectorAll('#ms-app [data-help]').forEach((b) => b.addEventListener('click', openHelp));
+  $('ms-role').addEventListener('click', openRole);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  // ---------- vẽ màn hình ----------
+  const view = (v: 'setup' | 'room') => { $('ms-setup').hidden = v !== 'setup'; $('ms-room').hidden = v !== 'room'; };
+  const MOOD: Record<string, string> = { day: 'day', dawn: 'day', vote: 'dusk', verdict: 'dusk', hunter: 'dusk', over: 'win' };
+
+  function render() {
+    const s = cur;
+    if (!s) return;
+    const entering = $('ms-room').hidden;
+    view('room');
+    const my = me(), lobby = s.phase === 'lobby';
+    $('ms-app').className = MOOD[s.phase] || '';
+    const head: Record<string, [string, string, string]> = {
+      lobby: ['🐺', T.title, T.lobbySub], roles: ['🎴', T.pRoles, T.pRolesSub], cupid: ['💘', T.pCupid, T.pCupidSub],
+      night: ['🌙', fmt(T.pNight, { n: s.day }), T.pNightSub], witch: ['🧪', T.pWitch, fmt(T.pWitchSub, { n: s.day })],
+      dawn: ['📜', T.pDawn, ''], hunter: ['🏹', T.pHunter, T.pHunterSub], day: ['☀️', fmt(T.pDay, { n: s.day }), T.pDaySub],
+      vote: ['⚖️', T.pVote, T.pVoteSub], verdict: ['⚖️', T.pDawn, ''], over: ['🏁', T.pOver, ''],
+    };
+    const [ic, title, sub] = head[s.phase];
+    $('ms-ic').textContent = ic; $('ms-title').textContent = title; $('ms-subtitle').textContent = sub;
+    $('ms-count').textContent = lobby ? fmt(T.players, { a: s.players.length, b: MAX_PLAYERS }) : fmt(T.alive, { a: s.players.filter((p) => p.alive).length, b: s.players.length });
+    $('ms-role').hidden = lobby || !my?.role;
+    drawTable();
+    drawCentre();
+    const text = notes(s);
+    $('ms-note').hidden = !text.length;
+    $('ms-note').replaceChildren(...text.map((t) => el('p', '', t)));
+    $('ms-lobby').hidden = !lobby;
+    if (lobby) {
+      $('ms-bigcode').textContent = s.code;
+      $('ms-settings').hidden = ctl?.kind !== 'host';
+      document.querySelectorAll<HTMLElement>('#ms-settings [data-day]').forEach((b) => b.classList.toggle('sel', Number(b.dataset.day) === s.settings.day));
+      document.querySelectorAll<HTMLElement>('#ms-settings [data-opt]').forEach((b) => b.classList.toggle('sel', !!(s.settings as any)[b.dataset.opt!]));
+      const set = roleSet(Math.max(MIN_PLAYERS, s.players.length), s.settings);
+      const count = new Map<Role, number>();
+      for (const r of set) count.set(r, (count.get(r) || 0) + 1);
+      $('ms-roleset').replaceChildren(...[...count].map(([r, c]) => { const d = el('div'); d.append(el('span', '', T.roles[r].icon), document.createTextNode(`${T.roles[r].name} ×${c}`)); return d; }));
+    }
+    msgIn.disabled = !s.chat || lost;
+    msgIn.placeholder = s.chat === 'wolf' ? T.chatWolf : s.chat === 'dead' ? T.chatDead : s.chat === 'all' ? T.chatAll : T.chatOff;
+    msgIn.setAttribute('aria-label', msgIn.placeholder);
+    drawActions();
+    paintVoice();
+    if (entering) { drawTable(); $('ms-app').scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }); }
+  }
+  setInterval(() => {
+    if (!cur) return;
+    drawCentre();
+    const left = deadline ? Math.ceil((deadline - Date.now()) / 1000) : 0;
+    if ((cur.phase === 'day' || cur.phase === 'vote') && left > 0 && left <= 5) sfx.play('tick', 0.5);
+  }, 1000);
+
+  function onState(s: WState) {
+    const before = cur;
+    cur = s;
+    deadline = s.ms ? Date.now() + s.ms : 0;
+    const key = `${s.phase}|${s.day}`;
+    if (key !== phaseKey) {
+      phaseKey = key; sel = []; useHeal = false;
+      if (s.phase === 'roles') { logBox.textContent = ''; nightNo = 0; }
+      if (s.phase === 'night') sfx.play('fuse', 0.5);
+      else if (s.phase === 'day') sfx.play('go', 0.4);
+      else if (s.phase === 'dawn' || s.phase === 'verdict') sfx.play(s.news.dead.length ? 'hurt' : 'gem', 0.6);
+      else if (s.phase === 'over') { const mine = s.players.find((p) => p.slot === s.mySlot); const won = s.winner === 'lovers' ? s.lover >= 0 : (mine?.role === 'wolf') === (s.winner === 'wolves'); sfx.play(won ? 'win' : 'lose'); }
+      if (modalKind === 'role') closeModal();
+    }
+    // người chết trong lúc chờ chọn thì bỏ chọn
+    sel = sel.filter((x) => s.players.some((p) => p.slot === x && (p.alive || s.phase === 'cupid')));
+    voice.sync(s);
+    render();
+    if (s.phase === 'dawn' || s.phase === 'verdict') { if (before?.phase !== s.phase) addLine('sys', newsText(s)); }
+    if (s.phase === 'over' && before && before.phase !== 'over' && s.winner) addLine('sys', `🏁 ${T.win[s.winner]}`);
+    if (s.phase === 'roles' && before?.phase !== 'roles') openRole();
+  }
+
+  // ---------- phòng ----------
+  const ROOM_KEY = 'ms-room';
+  const store = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
+  const read = (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+  const nameIn = $('ms-name') as HTMLInputElement, codeIn = $('ms-code') as HTMLInputElement;
+  nameIn.value = read('xd-name') || read('tl-name');
+  const myName = () => { const n = sanitizeName(nameIn.value, T.defName); store('xd-name', nameIn.value.trim()); return n; };
+  const setErr = (r: string) => { $('ms-err').textContent = r ? (r === 'connecting' ? T.connecting : T.errs[r] || T.errs.network) : ''; };
+  const peers = () => new FirebaseTransport();
+
+  function teardown() {
+    voice.stop();
+    const c = ctl; ctl = null; session++;
+    try { if (c?.kind === 'host') c.host.close(); else if (c?.kind === 'client') c.client.leave(); } catch {}
+    cur = null; deadline = 0; lost = false; sel = []; useHeal = false; phaseKey = ''; nightNo = 0;
+    for (const n of seatEls.values()) n.remove();
+    seatEls.clear();
+    logBox.textContent = ''; msgIn.value = '';
+    closeModal();
+    $('ms-app').className = '';
+  }
+  function toMenu(err = '') { teardown(); view('setup'); setErr(err); }
+
+  /** các móc hiển thị của phiên hiện tại; phiên cũ bị bỏ qua */
+  function hooks(onS: (s: WState) => void): WViewHooks {
+    const sid = session;
+    return {
+      onState: (s) => { if (sid === session) onS(s); },
+      onLog: (l) => { if (sid === session) addLog(l); },
+      onRtc: (m: Rtc) => { if (sid === session) void voice.onSignal(m); },
+    };
+  }
+  let connecting = false;
+  const setBusy = (on: boolean) => { connecting = on; ($('ms-create') as HTMLButtonElement).disabled = on; ($('ms-join') as HTMLButtonElement).disabled = on; };
+  async function createRoom() {
+    if (connecting) return;
+    setBusy(true); teardown(); setErr('connecting');
+    try {
+      let last: WState | null = null;
+      const host: WNetHost = await WNetHost.create(peers, myName(), hooks((s) => { last = s; if (ctl?.kind === 'host') onState(s); }));
+      ctl = { kind: 'host', host }; setErr('');
+      if (last) onState(last);
+    } catch { setErr('network'); }
+    setBusy(false);
+  }
+  async function joinRoom(codeRaw: string, name: string, token = '') {
+    const code = normCode(codeRaw);
+    if (connecting) return;
+    if (!validCode(code)) { setErr('badcode'); return; }
+    setBusy(true); teardown(); setErr('connecting');
+    const sid = session;
+    const client: WNetClient = new WNetClient(peers, {
+      ...hooks((s) => onState(s)),
+      onStatus: (x) => { if (sid !== session) return; lost = x === 'lost'; if (!lost) voice.rejoin(); render(); },
+      onClosed: (r) => { if (sid === session) { store(ROOM_KEY, null); voice.stop(); ctl = null; toMenu(r); } },
+    });
+    ctl = { kind: 'client', client };
+    try {
+      const info = await client.join(code, name, token);
+      store(ROOM_KEY, JSON.stringify({ code, token: info.token, name, at: Date.now() }));
+      setErr('');
+    } catch (e) {
+      if (sid === session) { ctl = null; store(ROOM_KEY, null); setErr(e instanceof RoomError ? e.reason : 'network'); }
+    }
+    setBusy(false);
+  }
+  $('ms-create').addEventListener('click', () => { sfx.play('click'); void createRoom(); });
+  $('ms-join').addEventListener('click', () => { sfx.play('click'); void joinRoom(codeIn.value, myName()); });
+  $('ms-quit').addEventListener('click', () => { if (confirm(T.leaveConfirm)) { store(ROOM_KEY, null); toMenu(); } });
+  $('ms-settings').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b || ctl?.kind !== 'host' || !cur) return;
+    if (b.dataset.day) ctl.host.setSettings({ day: Number(b.dataset.day) });
+    else if (b.dataset.opt) ctl.host.setSettings({ [b.dataset.opt]: !(cur.settings as any)[b.dataset.opt] });
+  });
+  const copy = (b: HTMLElement, text: string) => navigator.clipboard?.writeText(text).then(() => { const old = b.textContent; b.textContent = T.copied; setTimeout(() => { b.textContent = old; }, 1500); }).catch(() => {});
+  $('ms-copycode').addEventListener('click', (e) => copy(e.currentTarget as HTMLElement, cur?.code || ''));
+  codeIn.addEventListener('input', () => { codeIn.value = normCode(codeIn.value); });
+  window.addEventListener('pagehide', () => { voice.stop(); if (ctl?.kind === 'host') { try { ctl.host.close(); } catch {} } });
+  guardLeave(() => !!ctl);
+  const invite = normCode(new URLSearchParams(location.search).get('room') || '');
+  if (invite) codeIn.value = invite;
+  try {
+    const saved = JSON.parse(read(ROOM_KEY) || 'null');
+    if (saved && saved.code && saved.token && Date.now() - saved.at < 60 * 60 * 1000 && (!invite || invite === saved.code)) void joinRoom(saved.code, saved.name, saved.token);
+  } catch {}
+
+  // trăng sao
+  const sky = $('ms-sky');
+  for (let i = 0; i < 34; i++) {
+    const star = el('span', 'star');
+    Object.assign(star.style, { left: (i * 61.8) % 100 + '%', top: (i * 37.3) % 62 + '%', animationDelay: (i % 7) * 0.4 + 's' });
+    sky.appendChild(star);
+  }
+  mountMute($('ms-snd'));
+  if (location.hash === '#debug') (window as any).__ms = { get state() { return cur; }, get ctl() { return ctl; }, voice, send };
+</script>
+
+<style is:global>
+  #ms-app { --sky1: #1b1f4a; --sky2: #0c0e22; --accent: #a9b4ff; --glow: #6c7bff;
+    position: relative; isolation: isolate; max-width: 440px; margin: 0 auto; border-radius: 24px; border: 1px solid #ffffff1f; color: #eef0fa; overflow: clip;
+    background: linear-gradient(var(--sky1), var(--sky2) 620px); font-size: 15px; line-height: 1.45; }
+  #ms-app[data-modal] { z-index: 130; }
+  #ms-app { scroll-margin-top: 4px; }
+  #ms-room { display: flex; flex-direction: column; height: calc(100vh - 8px); height: calc(100dvh - 8px); min-height: 600px; max-height: 940px; }
+  #ms-room > * { flex: none; }
+  #ms-room > .ms-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  #ms-app.day { --sky1: #a85a32; --sky2: #2a1a14; --accent: #ffd27a; --glow: #ffb04a; }
+  #ms-app.dusk { --sky1: #6d2a4a; --sky2: #1a0d18; --accent: #ff9db0; --glow: #ff5d7d; }
+  #ms-app.win { --sky1: #12604c; --sky2: #07170f; --accent: #7ff0b6; --glow: #35d68c; }
+  #ms-app button, #ms-app input { font: inherit; color: inherit; }
+  #ms-app button { cursor: pointer; }
+  #ms-app button:disabled { cursor: default; }
+  #ms-app [hidden] { display: none !important; }
+
+  .ms-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .ms-sky .orb { position: absolute; top: 108px; right: 18px; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset -8px 4px 0 0 #f4f1d8; filter: drop-shadow(0 0 12px #f4f1d8aa); }
+  #ms-app.day .orb { background: #ffe08a; box-shadow: 0 0 36px 12px #ffc85799; filter: none; }
+  #ms-app.dusk .orb { background: #ff8a65; box-shadow: 0 0 32px 10px #ff5d7d77; filter: none; }
+  #ms-app.win .orb { display: none; }
+  .ms-sky .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: msTw 3s ease-in-out infinite; }
+  #ms-app.day .star, #ms-app.dusk .star, #ms-app.win .star { display: none; }
+  @keyframes msTw { 50% { opacity: .15; } }
+  .ms-sky .village { position: absolute; left: 0; bottom: 0; width: 100%; height: 190px; fill: #00000055; }
+
+  #ms-setup { display: grid; gap: 10px; padding: 22px 18px 30px; }
+  .ms-hero { text-align: center; font-size: 84px; line-height: 1.2; }
+  .ms-hero span { font-size: 40px; vertical-align: top; }
+  .ms-input { min-height: 46px; min-width: 0; width: 100%; padding: 6px 16px; border-radius: 14px; border: 1px solid #ffffff33; background: #0000005c; font-size: 16px !important; outline-color: var(--accent); }
+  .ms-row { display: flex; gap: 8px; }
+  .ms-row .ms-btn { flex: 0 0 auto; }
+  .ms-codein { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; text-align: center; }
+  .ms-err { margin: 0; color: #ffb46b; font-weight: 700; text-align: center; } .ms-err:empty { display: none; }
+  .ms-small { margin: 0; font-size: .8rem; color: #ffffff9c; text-align: center; }
+
+  #ms-app .ms-btn { flex: 1; min-height: 46px; border: 0; border-radius: 16px; padding: 8px 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent)); color: #10131c; font-weight: 800; box-shadow: 0 6px 20px color-mix(in srgb, var(--glow) 40%, transparent); }
+  #ms-app .ms-btn.ghost { background: #ffffff17; color: #eef0fa; border: 1px solid #ffffff2b; box-shadow: none; font-weight: 600; }
+  #ms-app .ms-btn.on { border-color: #5fe0a0; background: #2b8a3e66; }
+  #ms-app .ms-btn:disabled { opacity: .55; box-shadow: none; }
+
+  .ms-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 4px; }
+  .ms-head .ic { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 23px; background: #ffffff17; border: 1px solid #ffffff26; }
+  .ms-head b { display: block; font-size: 18px; line-height: 1.2; }
+  .ms-head small { color: #ffffffb0; }
+  .ms-count { margin-left: auto; font-size: 12.5px; border-radius: 999px; background: #00000040; padding: 4px 10px; white-space: nowrap; }
+  .ms-tools { display: flex; gap: 6px; align-items: center; padding: 4px 12px; min-height: 44px; }
+  .ms-tools .grow { flex: 1; }
+  .ms-tools button { white-space: nowrap; min-width: 36px; height: 36px; border-radius: 12px; border: 1px solid #ffffff26; background: #00000038; padding: 0 8px; }
+  .ms-snd { width: 36px; height: 36px; }
+  .ms-snd .sfx-btn { position: static !important; width: 36px !important; height: 36px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; font-size: 15px !important; background: #00000038 !important; }
+
+  .ms-table { position: relative; width: calc(100% - 16px); margin: 0 auto; }
+  .ms-table .felt { position: absolute; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--glow) 30%, transparent), #00000052 70%); border: 1px solid #ffffff24; box-shadow: 0 0 34px color-mix(in srgb, var(--glow) 35%, transparent), inset 0 0 26px #0006; }
+  .ms-table .centre { position: absolute; transform: translate(-50%, -50%); text-align: center; z-index: 1; pointer-events: none; padding: 0 6px; overflow-wrap: anywhere; }
+  .centre .big { font-size: 40px; line-height: 1.15; }
+  .centre .time { font: 800 30px/1.15 ui-monospace, Consolas, monospace; color: var(--accent); text-shadow: 0 0 16px var(--glow); }
+  .centre .time.hurry { color: #ffe066; }
+  .centre b { display: block; font-size: 15px; line-height: 1.3; }
+  .centre small { display: block; color: #ffffffb8; font-size: 12.5px; }
+  .ms-table svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .ms-table svg.lines path { fill: none; stroke: #ff6b81; stroke-width: 1.6; stroke-dasharray: 5 5; opacity: .65; animation: msDash 1s linear infinite; }
+  @keyframes msDash { to { stroke-dashoffset: -10; } }
+
+  #ms-app .seat { position: absolute; width: 58px; margin: -30px 0 0 -29px; padding: 0; border: 0; background: none; text-align: center; z-index: 2; cursor: default; }
+  #ms-app .seat.can { cursor: pointer; }
+  .seat .av { position: relative; display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto; border-radius: 50%; font-size: 25px; background: radial-gradient(circle at 35% 30%, hsl(var(--h) 70% 68%), hsl(var(--h) 55% 34%)); border: 2px solid #ffffff59; box-shadow: 0 4px 12px #0008; transition: transform .15s; }
+  .seat .nm { display: inline-block; position: relative; max-width: 100%; margin-top: -4px; padding: 0 6px; border-radius: 999px; background: #0b0d18e0; font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat.me .nm { background: var(--accent); color: #10131c; font-weight: 700; }
+  .seat.can .av { border-color: #ffffffd0; }
+  .seat.sel .av { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent), 0 0 20px 4px var(--glow); transform: scale(1.12); }
+  .seat.talk .av { border-color: #5fe0a0; box-shadow: 0 0 0 3px #5fe0a0, 0 0 16px #5fe0a0; }
+  .seat.off .av { opacity: .55; }
+  .seat.dead .av { background: #2a2d3a; border-color: #ffffff24; opacity: .6; }
+  .seat.dead .nm { opacity: .6; text-decoration: line-through; }
+  .seat.empty .av { background: none; border: 2px dashed #ffffff45; box-shadow: none; color: #ffffff66; font-size: 20px; }
+  .seat .badge { position: absolute; top: -5px; min-width: 20px; height: 20px; border-radius: 10px; font: 700 11.5px/17px system-ui, sans-serif; border: 1.5px solid #0b0d18; padding: 0 2px; background: #1d2030; }
+  .seat .badge:empty { display: none; }
+  .seat .badge.tl { left: -7px; } .seat .badge.tr { right: -7px; }
+  .seat .badge.vote { background: #e5484d; color: #fff; }
+
+  #ms-app .ms-note, #ms-app .ms-banner { margin: 8px 10px 0; background: #00000045; border: 1px solid #ffffff1c; border-radius: 14px; padding: 7px 11px; font-size: 13.5px; text-align: center; }
+  .ms-note p { margin: 0; }
+  #ms-lobby { flex: none; padding: 0 10px; display: grid; gap: 6px; }
+  #ms-lobby > small, #ms-settings small { color: #ffffffa8; }
+  #ms-app #ms-lobby .ms-note { margin: 8px 0 0; }
+  .ms-setupbox summary { cursor: pointer; padding: 8px 4px; font-size: 13.5px; }
+  .ms-setupbox > * + * { margin-top: 6px; }
+  .ms-setupbox > small { display: block; color: #ffffffa8; }
+  .ms-codebox { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .ms-codebox strong { font: 800 26px ui-monospace, Consolas, monospace; letter-spacing: 5px; color: var(--accent); }
+  .ms-codebox button { border: 1px solid #ffffff2b; background: #ffffff17; border-radius: 10px; padding: 4px 10px; font-size: 13px; }
+  #ms-settings { display: grid; gap: 4px; }
+  .ms-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ms-opts button { border: 1px solid #ffffff2b; background: #00000038; border-radius: 999px; padding: 5px 12px; font-size: 13px; min-height: 36px; }
+  .ms-opts button.sel { background: var(--accent); border-color: var(--accent); color: #10131c !important; font-weight: 700; }
+  .ms-roleset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ms-roleset div { background: #00000045; border: 1px solid #ffffff1c; border-radius: 14px; text-align: center; padding: 6px 2px; font-size: 12px; }
+  .ms-roleset span { display: block; font-size: 22px; line-height: 1.2; }
+
+  #ms-chatbox { flex: 1 0 140px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 0; }
+  .ms-body > .ms-note { flex: none; }
+  .ms-log { flex: 1 1 0; min-height: 80px; overflow-y: auto; background: #00000057; border: 1px solid #ffffff14; border-radius: 16px; padding: 8px 10px; font-size: 13.5px; overflow-wrap: anywhere; user-select: text; }
+  .ms-log p { margin: 0 0 4px; }
+  .ms-log b { color: var(--accent); margin-right: 6px; }
+  .ms-log .wolf b { color: #ff8787; }
+  .ms-log .dead { color: #c5c9dc; }
+  .ms-log .sys { color: #ffffff9c; font-style: italic; }
+  .ms-say { display: flex; gap: 6px; }
+  .ms-say input { flex: 1; min-width: 0; border-radius: 999px; border: 1px solid #ffffff24; background: #0000005c; padding: 8px 14px; font-size: 16px !important; outline-color: var(--accent); }
+  .ms-say input:disabled { opacity: .55; }
+  #ms-app .ms-say .ms-btn { flex: 0 0 auto; min-height: 40px; border-radius: 999px; box-shadow: none; }
+
+  .ms-warn { margin: 6px 10px 0; font-size: 12.5px; color: #ffd27a; text-align: center; }
+  .ms-foot { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .ms-acts { display: flex; gap: 8px; min-height: 46px; }
+  #ms-app .ms-tools #ms-mic { min-width: 52px; font-size: 19px; }
+  #ms-app .ms-tools #ms-mic.live { background: #2b8a3e; border-color: #5fe0a0; }
+  #ms-app .ms-acts .ms-btn.ghost { flex: 0 1 auto; }
+
+  .ms-modal { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; background: #05060ae6; }
+  #ms-app .ms-modal .ms-btn { flex: 0 0 auto; min-width: 160px; }
+  .ms-sheet { width: min(100%, 520px); max-height: 100%; overflow-y: auto; background: #141830; border: 1px solid #ffffff2b; border-radius: 20px; padding: 16px 18px; text-align: left; user-select: text; }
+  .ms-sheet h2 { margin: 0 0 6px; font-size: 1.25rem; }
+  .ms-sheet h3 { margin: 12px 0 4px; font-size: 1rem; color: var(--accent); }
+  .ms-sheet ul { margin: 0; padding-left: 20px; } .ms-sheet li { margin: 3px 0; }
+  .ms-sheet dt { font-weight: 700; margin-top: 6px; } .ms-sheet dd { margin: 0; color: #ffffffb8; }
+  .ms-sheet .ms-btn { width: 100%; margin-top: 14px; }
+  #ms-app .ms-flip { flex: 0 1 380px; width: min(260px, 100%); min-height: 320px; perspective: 1000px; border: 0; background: none; padding: 0; }
+  .ms-flip i { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s; font-style: normal; }
+  .ms-flip.on i { transform: rotateY(180deg); }
+  .ms-flip .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center; border: 3px solid #e8c978; box-shadow: 0 24px 60px #000b, inset 0 0 0 6px #0004, inset 0 0 0 7px #e8c97866; }
+  .ms-flip .back { background: repeating-linear-gradient(45deg, #262e66 0 12px, #1d2450 12px 24px); }
+  .ms-flip .front { transform: rotateY(180deg); background: radial-gradient(circle at 50% 30%, #2d5a8c, #0b1526 75%); }
+  .ms-flip .front.wolf { background: radial-gradient(circle at 50% 30%, #8c2433, #26080d 75%); }
+  .ms-flip .front.villager { background: radial-gradient(circle at 50% 30%, #6b5a2c, #1d1708 75%); }
+  .ms-flip .big { font-size: 88px; line-height: 1; filter: drop-shadow(0 8px 14px #0009); }
+  .ms-flip b { font-size: 25px; letter-spacing: 1px; color: #ffe9b0; text-transform: uppercase; }
+
+  @media (max-width: 480px) { #ms-app { margin: 0 -12px; border-radius: 18px; } }
+  @media (prefers-reduced-motion: reduce) { .ms-flip i, .ms-sky .star, .ms-table svg.lines path { transition: none; animation: none; } }
+</style>

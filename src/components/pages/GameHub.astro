@@ -7,6 +7,7 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const g = gamesUi[lang];
 const cards = [
+  { key: 'masoi', href: lp(lang, '/masoi/'), ...g.cards.masoi },
   { key: 'billiards', href: lp(lang, '/billiards/'), ...g.cards.billiards },
   { key: 'rubik', href: lp(lang, '/rubik/'), ...g.cards.rubik },
   { key: 'draw', href: lp(lang, '/draw/'), ...g.cards.draw },
