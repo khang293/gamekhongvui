@@ -3,9 +3,9 @@
 import { WGame, MAX_PLAYERS, type WState, type WLog, type WSettings } from './wolfGame';
 import { RoomHost, RoomClient, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type RejectReason, type JoinInfo } from './net/room';
 import { TransportError, type Transport } from './net/transport';
+import { cleanRtc, type Rtc } from './net/voice';
+export type { Rtc };
 
-const SDP_MAX = 12000;
-export interface Rtc { from: number; v: number; to: number; kind: 'offer' | 'answer'; sdp: string } // v, to = mã phiên thoại của hai bên
 export interface WViewHooks {
   onState(s: WState): void;
   onLog(l: WLog): void;
@@ -13,11 +13,6 @@ export interface WViewHooks {
 }
 
 const int = (v: unknown, lo = -1e9, hi = 1e9) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
-function cleanRtc(p: any): Omit<Rtc, 'from'> | null {
-  if (!p || (p.kind !== 'offer' && p.kind !== 'answer') || typeof p.sdp !== 'string' || p.sdp.length > SDP_MAX || !int(p.v, 1) || !int(p.to, 1)) return null;
-  return { v: p.v, to: p.to, kind: p.kind, sdp: p.sdp };
-}
-
 export class WNetHost {
   game: WGame;
   room: RoomHost;

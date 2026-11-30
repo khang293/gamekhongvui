@@ -11,7 +11,7 @@ const VID_RE = /^[A-Za-z0-9_-]{11}$/;
 export interface Track { key: number; vid: string; title: string; by: string }
 export interface WatchState {
   game: 'wt'; k: 'st'; seq: number; code: string; mySlot: number;
-  people: { slot: number; name: string }[];
+  people: { slot: number; name: string; voice: number }[];
   queue: Track[];
   cur: number;        // key của bài đang phát, 0 = chưa có
   playing: boolean;
@@ -42,7 +42,7 @@ export const cleanTitle = (s: unknown) => (typeof s === 'string' ? s : '').repla
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(MAX_POS, v)) : null);
 
 export class WatchRoom {
-  people: { slot: number; name: string }[] = [];
+  people: { slot: number; name: string; voice: number }[] = [];
   queue: Track[] = [];
   cur = 0;
   playing = false;
@@ -60,7 +60,7 @@ export class WatchRoom {
   private open(key: number) { this.cur = key; this.set(0, !!key); }
 
   join(slot: number, name: string) {
-    if (!this.people.some((p) => p.slot === slot)) this.people.push({ slot, name: sanitizeName(name) });
+    if (!this.people.some((p) => p.slot === slot)) this.people.push({ slot, name: sanitizeName(name), voice: 0 });
     this.people.sort((a, b) => a.slot - b.slot);
     this.notify();
   }
@@ -75,6 +75,12 @@ export class WatchRoom {
     if (!me || !p || typeof p !== 'object') return false;
     const track = this.queue.find((t) => t.key === p.key);
     switch (p.type) {
+      case 'voice': { // mã phiên thoại, 0 = tắt
+        const v = Number.isInteger(p.v) && p.v >= 0 && p.v <= 1e9 ? p.v : 0;
+        if (me.voice === v) return false;
+        me.voice = v;
+        break;
+      }
       case 'add': {
         const vid = videoId(p.vid);
         if (!vid) return false;
@@ -113,6 +119,13 @@ export class WatchRoom {
           this.ended = true; this.set(this.position(), false);
         }
         this.by = p.type === 'next' ? me.name : '';
+        break;
+      }
+      case 'move': { // đổi chỗ với bài ngay trên (-1) hoặc ngay dưới (1); bài đang phát không bị ngắt
+        if (!track || (p.dir !== -1 && p.dir !== 1)) return false;
+        const i = this.queue.indexOf(track), j = i + p.dir;
+        if (j < 0 || j >= this.queue.length) return false;
+        [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]];
         break;
       }
       case 'remove': {

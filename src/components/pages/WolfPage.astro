@@ -194,7 +194,7 @@ const T = {
   import { sfx, mountMute } from '../../data/sfx';
   import { MIN_PLAYERS, MAX_PLAYERS, roleSet, type WState, type WLog, type Role } from '../../data/wolfGame';
   import { WNetHost, WNetClient, type WViewHooks, type Rtc } from '../../data/wolfNet';
-  import { WolfVoice } from '../../data/wolfVoice';
+  import { RoomVoice, bindTalkButton } from '../../data/net/voice';
   import { FirebaseTransport } from '../../data/net/firebaseTransport';
   import { normCode, validCode, sanitizeName, RoomError } from '../../data/net/room';
   import { guardLeave } from '../../data/net/leaveGuard';
@@ -219,44 +219,20 @@ const T = {
   const me = () => (cur ? player(cur.mySlot) : undefined);
 
   // ---------- thoại ----------
-  const voice = new WolfVoice({
+  const voice = new RoomVoice({
     signal: (peer, v, to, kind, sdp) => send({ type: 'rtc', peer, v, to, kind, sdp }),
     announce: (v) => { if (ctl) send({ type: 'voice', v }); },
     onChange: () => paintVoice(),
   });
   $('ms-voice').addEventListener('click', async () => {
     if (!cur) return;
-    if (!WolfVoice.supported()) return alert(T.voiceNoSupport);
+    if (!RoomVoice.supported()) return alert(T.voiceNoSupport);
     if (!confirm(T.voiceAsk)) return;
-    try { await voice.start(cur); if (!voice.micOn) addLine('sys', T.micHint); } catch { alert(T.voiceDenied); }
+    // phòng đông hơn 8 người thì mic tắt sẵn, chỉ ai đang nói mới phải gửi tiếng
+    try { await voice.start(cur, cur.players.length <= 8); if (!voice.micOn) addLine('sys', T.micHint); } catch { alert(T.voiceDenied); }
     paintVoice();
   });
-  // bấm nhanh: bật/tắt mic. Giữ: nói trong lúc giữ, thả ra là tắt. (mở mic ngay lúc chạm để không mất chữ đầu)
-  const HOLD_MS = 300;
-  const micBtn = $('ms-mic');
-  let press: { at: number; was: boolean; id: number } | null = null;
-  function release(cancelled: boolean) {
-    if (!press) return;
-    const { at, was } = press;
-    press = null;
-    micBtn.classList.remove('held');
-    const tap = !cancelled && performance.now() - at < HOLD_MS;
-    if (voice.on) voice.setMic(tap ? !was : false);
-  }
-  micBtn.addEventListener('pointerdown', (e) => {
-    if (press || e.button > 0 || !voice.on) return;
-    e.preventDefault();
-    press = { at: performance.now(), was: voice.micOn, id: e.pointerId };
-    try { micBtn.setPointerCapture(e.pointerId); } catch {}
-    micBtn.classList.add('held');
-    voice.setMic(true);
-  });
-  micBtn.addEventListener('pointerup', (e) => { if (e.pointerId === press?.id) release(false); });
-  micBtn.addEventListener('pointercancel', (e) => { if (e.pointerId === press?.id) release(true); });
-  micBtn.addEventListener('lostpointercapture', (e) => { if (e.pointerId === press?.id) release(true); });
-  micBtn.addEventListener('contextmenu', (e) => e.preventDefault()); // giữ lâu trên điện thoại không hiện menu
-  micBtn.addEventListener('click', (e) => { if (e.detail === 0 && voice.on) voice.setMic(!voice.micOn); }); // bàn phím
-  window.addEventListener('blur', () => release(true));
+  bindTalkButton($('ms-mic'), voice);
   $('ms-voiceoff').addEventListener('click', () => voice.stop());
   function paintVoice() {
     $('ms-voice').hidden = voice.on;

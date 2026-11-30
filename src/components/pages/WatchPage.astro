@@ -13,18 +13,26 @@ const T = {
     note: 'Phòng chạy qua máy chủ Firebase của Google, video phát trực tiếp từ YouTube. Chỉ gửi link cho người bạn quen.',
     roomCode: 'Mã phòng', copyLink: '📋 Mời bạn', copied: 'Đã chép link', leave: 'Rời phòng', leaveConfirm: 'Rời phòng? Nếu bạn là chủ phòng, phòng sẽ đóng.',
     linkPh: 'Dán link YouTube vào đây', add: 'Thêm', playNow: 'Phát ngay', paste: 'Dán', badLink: 'Đây không phải link video YouTube.', added: 'Đã thêm vào danh sách',
-    empty: 'Chưa có bài nào. Mở YouTube, bấm Chia sẻ, chép link rồi dán vào ô bên dưới.', queue: 'Danh sách phát', next: '⏭ Bài tiếp', resync: '🔄 Đồng bộ lại', remove: 'Bỏ khỏi danh sách',
+    empty: 'Chưa có bài nào. Mở YouTube, bấm Chia sẻ, chép link rồi dán vào ô bên dưới.', queue: 'Danh sách phát', next: '⏭ Bài tiếp', resync: '🔄 Đồng bộ lại', remove: 'Bỏ khỏi danh sách', up: 'Đưa lên', down: 'Đưa xuống',
+    members: '👥 Trong phòng: {n}/{max}', hostTag: '👑 Chủ phòng', voiceTag: '🎙️ Đang bật thoại', kick: 'Mời ra', kickConfirm: 'Mời {n} ra khỏi phòng?',
     tapStart: '👆 Chạm vào video để bắt đầu xem cùng.', blocked: 'Video này không cho phát ngoài YouTube (hoặc đã bị gỡ). Chọn bài khác.', loadFail: 'Không tải được trình phát YouTube. Kiểm tra mạng rồi tải lại trang.',
     playing: '▶ Đang phát', paused: '⏸ Đang dừng', byWho: 'theo {n}', added_by: '{n} thêm', untitled: 'Video', lost: 'Mất kết nối, đang nối lại...', you: 'Bạn',
     errs: { noroom: 'Không tìm thấy phòng này.', full: 'Phòng đã đủ 15 người.', started: 'Không vào được phòng này.', version: 'Hai máy đang dùng bản khác nhau, hãy tải lại trang.', timeout: 'Kết nối quá lâu, hãy thử lại.', network: 'Không kết nối được, hãy kiểm tra mạng rồi thử lại.', closed: 'Phòng đã đóng.', hostLeft: 'Chủ phòng đã rời, phòng đóng.', lost: 'Mất kết nối với phòng.', kicked: 'Bạn đã bị mời ra khỏi phòng.', badmsg: 'Mã này là phòng của trò khác.', badcode: 'Mã phòng gồm 5 ký tự.' },
+    voiceOn: '🎙️ Bật thoại', voiceOff: 'Tắt thoại', micTitle: 'Giữ để nói, bấm nhanh để bật hoặc tắt mic',
+    micHint: 'Mic đang tắt. Giữ nút tròn góc dưới để nói, thả ra là tắt. Nên đeo tai nghe.',
+    voiceAsk: 'Bật thoại sẽ xin quyền dùng micro. Tiếng đi thẳng giữa các máy, nên người trong phòng bật thoại có thể biết địa chỉ mạng (IP) của nhau. Chỉ bật khi ở cùng người quen. Tiếp tục?',
+    voiceDenied: 'Không dùng được micro. Hãy cho phép micro cho trang này; nếu đang mở trong Zalo hay Facebook thì mở bằng Chrome hoặc Safari.', voiceNoSupport: 'Trình duyệt này không hỗ trợ thoại.', voiceFail: '⚠️ Không nối được thoại với: {n}. Mạng có thể chặn, hãy thử Wi-Fi khác.',
     howTitle: 'Cách dùng', how: [
       'Một người bấm "Tạo phòng", rồi "Mời bạn" để gửi link.',
       'Mở YouTube, chọn bài, bấm Chia sẻ, Sao chép đường liên kết, rồi dán vào ô trong phòng.',
       '"Thêm" xếp bài vào cuối danh sách, "Phát ngay" chuyển sang bài đó luôn.',
+      'Nút ▲ ▼ ở mỗi bài để đổi thứ tự phát, ✕ để bỏ bài. Chạm vào bài để phát ngay bài đó.',
       'Dừng, phát, tua ngay trên video: mọi người trong phòng làm theo.',
       'Trên điện thoại có khi phải chạm vào video một lần mới chạy. Tắt màn hình hay chuyển ứng dụng thì máy bạn dừng, quay lại sẽ bắt kịp.',
       'Chủ phòng giữ màn hình sáng và không rời trang, vì chủ phòng thoát là phòng đóng.',
       'Quảng cáo của YouTube mỗi máy một khác, nên có lúc lệch rồi tự bắt kịp.',
+      'Bấm "Trong phòng" để xem danh sách. Chủ phòng có thể mời người ra; người đó vẫn vào lại được nếu còn giữ link, khi cần thì tạo phòng mới.',
+      'Muốn nói chuyện thì bấm "Bật thoại". Mic tắt sẵn: giữ nút tròn để nói, hoặc bấm nhanh để mở luôn. Có người nói thì video nhỏ lại (iPhone không cho web chỉnh âm lượng nên không nhỏ được). Nên đeo tai nghe.',
     ],
   },
   en: {
@@ -33,18 +41,26 @@ const T = {
     note: 'Rooms run through Google Firebase and video plays straight from YouTube. Only share the link with people you know.',
     roomCode: 'Room code', copyLink: '📋 Invite', copied: 'Link copied', leave: 'Leave room', leaveConfirm: 'Leave the room? If you are the host, the room closes.',
     linkPh: 'Paste a YouTube link here', add: 'Add', playNow: 'Play now', paste: 'Paste', badLink: 'That is not a YouTube video link.', added: 'Added to the list',
-    empty: 'Nothing yet. Open YouTube, tap Share, copy the link and paste it below.', queue: 'Playlist', next: '⏭ Next', resync: '🔄 Resync', remove: 'Remove from list',
+    empty: 'Nothing yet. Open YouTube, tap Share, copy the link and paste it below.', queue: 'Playlist', next: '⏭ Next', resync: '🔄 Resync', remove: 'Remove from list', up: 'Move up', down: 'Move down',
+    members: '👥 In the room: {n}/{max}', hostTag: '👑 Host', voiceTag: '🎙️ Voice on', kick: 'Remove', kickConfirm: 'Remove {n} from the room?',
     tapStart: '👆 Tap the video to start watching together.', blocked: 'This video cannot be played outside YouTube (or was removed). Pick another.', loadFail: 'Could not load the YouTube player. Check your network and reload.',
     playing: '▶ Playing', paused: '⏸ Paused', byWho: 'by {n}', added_by: 'added by {n}', untitled: 'Video', lost: 'Connection lost, reconnecting...', you: 'You',
     errs: { noroom: 'Room not found.', full: 'The room already has 15 people.', started: 'This room cannot be joined.', version: 'The two devices run different versions, please reload.', timeout: 'Connecting took too long, try again.', network: 'Could not connect, check your network and try again.', closed: 'The room has closed.', hostLeft: 'The host left, the room is closed.', lost: 'Lost the connection to the room.', kicked: 'You were removed from the room.', badmsg: 'That code belongs to another game.', badcode: 'A room code has 5 characters.' },
+    voiceOn: '🎙️ Voice', voiceOff: 'Leave voice', micTitle: 'Hold to talk, tap to switch the mic on or off',
+    micHint: 'Your mic is muted. Hold the round button below to talk and release to mute. Headphones recommended.',
+    voiceAsk: 'Voice asks for microphone access. Audio goes directly between devices, so people in the room with voice on can learn each other\'s network (IP) address. Only use it with people you know. Continue?',
+    voiceDenied: 'Cannot use the microphone. Allow it for this site; if you are inside another app\'s browser, open the page in Chrome or Safari.', voiceNoSupport: 'This browser does not support voice.', voiceFail: '⚠️ No voice connection with: {n}. Your network may block it, try another Wi-Fi.',
     howTitle: 'How it works', how: [
       'One person taps "Create room", then "Invite" to share the link.',
       'In YouTube pick a video, tap Share, Copy link, and paste it into the box in the room.',
       '"Add" puts it at the end of the list, "Play now" switches to it immediately.',
+      'Use ▲ ▼ on a song to reorder, ✕ to remove it. Tap a song to play it now.',
       'Pause, play and seek on the video itself: everyone in the room follows.',
       'On phones you may need to tap the video once. If you lock the screen or switch apps your video stops, and catches up when you return.',
       'The host should keep the screen on and stay on the page: if the host leaves the room closes.',
       'YouTube ads differ per device, so you may drift and then catch up.',
+      'Tap "In the room" to see who is here. The host can remove someone; they can still come back with the link, so create a new room if needed.',
+      'Tap "Voice" to talk. The mic starts muted: hold the round button to talk, or tap it to keep it open. The video gets quieter while someone speaks (not on iPhone, which does not let pages change the volume). Headphones recommended.',
     ],
   },
 }[lang];
@@ -69,7 +85,16 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
         <button type="button" class="btn sm" id="wt-copy">{T.copyLink}</button>
         <button type="button" class="btn sm ghost" id="wt-leave">{T.leave}</button>
       </div>
-      <p class="wt-people" id="wt-people"></p>
+      <details class="wt-members">
+        <summary id="wt-count"></summary>
+        <ul id="wt-people"></ul>
+      </details>
+      <div class="wt-voicebar">
+        <button type="button" class="btn sm ghost" id="wt-voice">{T.voiceOn}</button>
+        <button type="button" class="btn sm ghost" id="wt-voiceoff" hidden>⏏️ {T.voiceOff}</button>
+      </div>
+      <p class="wt-note" id="wt-voicenote" aria-live="polite"></p>
+      <button type="button" id="wt-mic" hidden title={T.micTitle} aria-label={T.micTitle}></button>
 
       <div class="wt-screen">
         <div id="wt-player"></div>
@@ -101,12 +126,13 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
 </Base>
 
 <script>
-  import { videoId, type WatchState, type Track } from '../../data/watchGame';
+  import { videoId, MAX_PEOPLE, type WatchState, type Track } from '../../data/watchGame';
   import { WatchNetHost, WatchNetClient } from '../../data/watchNet';
   import { FirebaseTransport } from '../../data/net/firebaseTransport';
   import { normCode, validCode, sanitizeName, RoomError } from '../../data/net/room';
   import { mountChat, type ChatBox } from '../../data/net/chatUi';
   import { guardLeave } from '../../data/net/leaveGuard';
+  import { RoomVoice, bindTalkButton, type VoiceState, type Rtc } from '../../data/net/voice';
 
   const root = document.getElementById('wt-root') as HTMLElement;
   const T = JSON.parse(root.dataset.ui || '{}');
@@ -129,6 +155,8 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   // Máy mình làm theo phòng; chỉ khi chính người dùng bấm trên video thì mới báo lại cho phòng.
   const PLAYING = 1, PAUSED = 2, ENDED = 0, BUFFERING = 3, CUED = 5;
   let player: any = null, ready = false, loadedKey = 0, followed = false, quietUntil = 0, waitingSince = 0;
+  // trình phát đôi khi đơ hẳn (hay gặp sau khi tua): bài từng chạy mà đứng lâu thì dựng trình phát mới
+  let stuckSince = 0, playedKey = 0, rebuiltAt = -1e9, rebuilt = 0;
   let starting = false, reportTimer = 0; // starting: mình vừa bảo phát mà trình phát chưa chạy
   const videoTitle = (): string => player?.getVideoData?.()?.title || '';
   let lastTime = 0, lastAt = 0;
@@ -187,6 +215,8 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     if (loadedKey !== t.key) {
       loadedKey = t.key; followed = false; starting = false; waitingSince = performance.now();
       clearTimeout(reportTimer);
+      stuckSince = 0;
+      if (playedKey !== t.key) rebuilt = 0;
       message(''); quiet(2500);
       const arg = { videoId: t.vid, startSeconds: pos };
       if (s.playing) player.loadVideoById(arg); else player.cueVideoById(arg);
@@ -208,7 +238,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     const s = cur, t = track();
     if (!s || !t || loadedKey !== t.key) return;
     if (state === PLAYING) {
-      waitingSince = 0; starting = false; message('');
+      waitingSince = 0; starting = false; playedKey = t.key; message('');
       const title = videoTitle();
       if (title && !t.title) send({ type: 'title', key: t.key, title });
       // lần chạy đầu của bài trên máy này: bắt kịp phòng, không bắt phòng quay về đầu
@@ -237,6 +267,9 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     if (!s || !t || !ready || loadedKey !== t.key) return;
     const state = player.getPlayerState(), now = performance.now(), at = player.getCurrentTime() || 0;
     if (waitingSince && s.playing && state !== PLAYING && state !== BUFFERING && now - waitingSince > 3000) message(T.tapStart);
+    // bài chưa từng chạy (điện thoại chặn tự phát) thì không đụng vào, để người dùng chạm vào video
+    stuckSince = s.playing && playedKey === t.key && state !== PLAYING && state !== ENDED && document.visibilityState === 'visible' ? stuckSince || now : 0;
+    if (stuckSince && now - stuckSince > 10000 && now - rebuiltAt > 30000 && rebuilt < 3) { rebuiltAt = now; rebuilt++; destroyPlayer(); apply(); return; }
     // xét cả lúc đang tải: tua xong video thường tải một lúc, chờ tải xong thì phòng có thể đã kéo về chỗ cũ
     if (state === PLAYING || state === PAUSED || state === BUFFERING) {
       if (followed && lastAt && now >= quietUntil && document.visibilityState === 'visible') {
@@ -250,6 +283,83 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   }, 500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { quiet(2000); apply(); } });
 
+  // ---------- thoại ----------
+  const voice = new RoomVoice({
+    signal: (peer, v, to, kind, sdp) => send({ type: 'rtc', peer, v, to, kind, sdp }),
+    announce: (v) => { if (ctl) send({ type: 'voice', v }); },
+    onChange: () => paintVoice(),
+  });
+  /** Phòng xem chung: ai bật thoại cũng nói và nghe được nhau. */
+  function voiceState(s: WatchState): VoiceState {
+    const others = s.people.filter((p) => p.slot !== s.mySlot).map((p) => p.slot);
+    return { mySlot: s.mySlot, players: s.people.map((p) => ({ slot: p.slot, voice: p.voice, online: true })), tell: others, hear: others };
+  }
+  function paintVoice() {
+    $('wt-voice').hidden = voice.on;
+    $('wt-voiceoff').hidden = $('wt-mic').hidden = !voice.on;
+    $('wt-mic').textContent = voice.micOn ? '🎙️' : '🔇';
+    $('wt-mic').classList.toggle('live', voice.micOn);
+    if (!voice.on) { $('wt-voicenote').textContent = ''; duck(false); }
+  }
+  $('wt-voice').addEventListener('click', async () => {
+    if (!cur) return;
+    if (!RoomVoice.supported()) return alert(T.voiceNoSupport);
+    if (!confirm(T.voiceAsk)) return;
+    try { await voice.start(voiceState(cur), false); $('wt-voicenote').textContent = T.micHint; } catch { alert(T.voiceDenied); }
+    paintVoice();
+  });
+  $('wt-voiceoff').addEventListener('click', () => voice.stop());
+  bindTalkButton($('wt-mic'), voice);
+  // có người nói (hoặc mình đang mở mic) thì video nhỏ lại cho dễ nghe, ngớt tiếng một lúc thì trả về
+  let normalVolume = -1, lastTalk = 0;
+  function duck(on: boolean) {
+    if (!ready) { normalVolume = -1; return; }
+    if (on && normalVolume < 0) { normalVolume = player.getVolume(); player.setVolume(Math.round(normalVolume * 0.25)); }
+    else if (!on && normalVolume >= 0) { player.setVolume(normalVolume); normalVolume = -1; }
+  }
+  let talking = new Set<number>();
+  setInterval(() => {
+    if (!voice.on || !cur) { if (talking.size) talking = new Set(); paintTalking(); return; }
+    const st = voice.status(), now = performance.now();
+    if (voice.micOn || st.talking.size) lastTalk = now;
+    duck(now - lastTalk < 700 && lastTalk > 0);
+    talking = st.talking;
+    paintTalking();
+    const bad = cur.people.filter((p) => st.failed.has(p.slot)).map((p) => p.name).join(', ');
+    const warn = bad ? fmt(T.voiceFail, { n: bad }) : '';
+    if (warn) $('wt-voicenote').textContent = warn;
+  }, 200);
+  function paintPeople() {
+    const s = cur;
+    if (!s) return;
+    const host = ctl?.kind === 'host';
+    $('wt-people').replaceChildren(...s.people.map((p) => {
+      const li = el('li');
+      li.dataset.slot = String(p.slot);
+      const who = el('span', 'wt-who');
+      who.append(el('b', '', p.name));
+      if (p.slot === s.mySlot) who.append(el('em', '', T.you));
+      if (p.slot === 0) who.append(el('em', '', T.hostTag));
+      if (p.voice) who.append(el('em', '', T.voiceTag));
+      li.append(who);
+      if (host && p.slot !== s.mySlot) {
+        const out = el('button', 'wt-kick', T.kick) as HTMLButtonElement; out.type = 'button';
+        out.addEventListener('click', () => { if (confirm(fmt(T.kickConfirm, { n: p.name })) && ctl?.kind === 'host') ctl.host.kick(p.slot); });
+        li.append(out);
+      }
+      return li;
+    }));
+    paintTalking();
+  }
+  /** Chỉ đổi màu người đang nói, không dựng lại danh sách (để nút không bị thay giữa lúc đang bấm). */
+  function paintTalking() {
+    const s = cur;
+    if (!s) return;
+    const now = s.people.filter((p) => talking.has(p.slot) || (p.slot === s.mySlot && voice.on && voice.micOn));
+    document.querySelectorAll<HTMLElement>('#wt-people li').forEach((li) => li.classList.toggle('talk', now.some((p) => String(p.slot) === li.dataset.slot)));
+    $('wt-count').textContent = fmt(T.members, { n: String(s.people.length), max: String(MAX_PEOPLE) }) + (now.length ? ' · 🔊 ' + now.map((p) => p.name).join(', ') : '');
+  }
+
   // ---------- giao diện ----------
   const view = (v: 'setup' | 'room') => { $('wt-setup').hidden = v !== 'setup'; $('wt-room').hidden = v !== 'room'; };
   function render() {
@@ -257,7 +367,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     if (!s) return;
     view('room');
     $('wt-bigcode').textContent = s.code;
-    $('wt-people').textContent = '👥 ' + s.people.map((p) => (p.slot === s.mySlot ? `${p.name} (${T.you})` : p.name)).join(', ');
+    paintPeople();
     const t = track();
     $('wt-title').textContent = t ? t.title || T.untitled : '';
     $('wt-status').textContent = lost ? T.lost : !t ? '' : (s.playing ? T.playing : T.paused) + (s.by ? ' · ' + fmt(T.byWho, { n: s.by }) : '');
@@ -275,12 +385,21 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
       pick.addEventListener('click', () => send({ type: 'pick', key: x.key }));
       const del = el('button', 'wt-del', '✕') as HTMLButtonElement; del.type = 'button'; del.title = T.remove; del.setAttribute('aria-label', T.remove);
       del.addEventListener('click', () => send({ type: 'remove', key: x.key }));
-      li.append(pick, del);
+      const moves = el('span', 'wt-move');
+      const at = s.queue.indexOf(x);
+      for (const [dir, icon, label, edge] of [[-1, '▲', T.up, 0], [1, '▼', T.down, s.queue.length - 1]] as const) {
+        const m = el('button', '', icon) as HTMLButtonElement; m.type = 'button'; m.title = label; m.setAttribute('aria-label', label);
+        m.disabled = at === edge;
+        m.addEventListener('click', () => send({ type: 'move', key: x.key, dir }));
+        moves.append(m);
+      }
+      li.append(pick, moves, del);
       return li;
     }));
   }
   function onState(s: WatchState) {
     cur = s; got = performance.now();
+    voice.sync(voiceState(s));
     render();
     apply();
   }
@@ -316,6 +435,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   const peers = () => new FirebaseTransport();
 
   function teardown() {
+    voice.stop();
     const c = ctl; ctl = null; session++;
     try { if (c?.kind === 'host') c.host.close(); else if (c?.kind === 'client') c.client.leave(); } catch {}
     cur = null; lost = false;
@@ -338,7 +458,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     const sid = session;
     try {
       let last: WatchState | null = null;
-      const host: WatchNetHost = await WatchNetHost.create(peers, myName(), (s) => { last = s; if (sid === session && ctl?.kind === 'host') onState(s); });
+      const host: WatchNetHost = await WatchNetHost.create(peers, myName(), (s) => { last = s; if (sid === session && ctl?.kind === 'host') onState(s); }, (m: Rtc) => { if (sid === session) void voice.onSignal(m); });
       ctl = { kind: 'host', host }; setErr('');
       startChat();
       if (last) onState(last);
@@ -353,8 +473,9 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     const sid = session;
     const client: WatchNetClient = new WatchNetClient(peers, {
       onState: (s) => { if (sid === session) onState(s); },
-      onStatus: (x) => { if (sid !== session) return; lost = x === 'lost'; render(); },
-      onClosed: (r) => { if (sid === session) { store(ROOM_KEY, null); ctl = null; toMenu(r); } },
+      onRtc: (m) => { if (sid === session) void voice.onSignal(m); },
+      onStatus: (x) => { if (sid !== session) return; lost = x === 'lost'; if (!lost) voice.rejoin(); render(); },
+      onClosed: (r) => { if (sid === session) { store(ROOM_KEY, null); voice.stop(); ctl = null; toMenu(r); } },
     });
     ctl = { kind: 'client', client };
     startChat();
@@ -375,7 +496,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     navigator.clipboard?.writeText(`${location.origin}${location.pathname}?room=${cur?.code || ''}`).then(() => { const old = b.textContent; b.textContent = T.copied; setTimeout(() => { b.textContent = old; }, 1500); }).catch(() => {});
   });
   codeIn.addEventListener('input', () => { codeIn.value = normCode(codeIn.value); });
-  window.addEventListener('pagehide', () => { if (ctl?.kind === 'host') { try { ctl.host.close(); } catch {} } });
+  window.addEventListener('pagehide', () => { voice.stop(); if (ctl?.kind === 'host') { try { ctl.host.close(); } catch {} } });
   guardLeave(() => !!ctl);
   const invite = normCode(new URLSearchParams(location.search).get('room') || '');
   if (invite) codeIn.value = invite;
@@ -383,7 +504,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     const saved = JSON.parse(read(ROOM_KEY) || 'null');
     if (saved && saved.code && saved.token && Date.now() - saved.at < 60 * 60 * 1000 && (!invite || invite === saved.code)) void joinRoom(saved.code, saved.name, saved.token);
   } catch {}
-  if (location.hash === '#debug') (window as any).__wt = { get state() { return cur; }, get player() { return ready ? player : null; }, expected, send };
+  if (location.hash === '#debug') (window as any).__wt = { get state() { return cur; }, get player() { return ready ? player : null; }, expected, send, voice };
 </script>
 
 <style is:global>
@@ -395,7 +516,20 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   .wt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .wt-codebox { margin-right: auto; font-size: .9rem; }
   .wt-codebox b { font: 800 1.35rem ui-monospace, Consolas, monospace; letter-spacing: .18em; color: var(--accent); }
-  .wt-people { margin: 6px 0; font-size: .88rem; color: var(--muted); overflow-wrap: anywhere; }
+  .wt-members { margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .wt-members summary { cursor: pointer; padding: 9px 12px; font-weight: 700; font-size: .92rem; overflow-wrap: anywhere; }
+  .wt-members ul { list-style: none; margin: 0; padding: 0 8px 8px; max-height: 260px; overflow-y: auto; }
+  .wt-members li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 4px; border-top: 1px solid var(--line); }
+  .wt-who { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; overflow-wrap: anywhere; }
+  .wt-who em { font-style: normal; font-size: .78rem; color: var(--muted); }
+  .wt-members li.talk b { color: #2b8a3e; }
+  .wt-members li.talk b::after { content: ' 🔊'; }
+  .wt-kick { flex: none; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #e0313166; background: none; color: #e03131; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+  .wt-voicebar { display: flex; gap: 8px; margin-bottom: 6px; }
+  #wt-voice[hidden], #wt-voiceoff[hidden], #wt-mic[hidden] { display: none; }
+  #wt-mic { position: fixed; z-index: 95; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 60px !important; height: 60px; border-radius: 50%; border: 3px solid #fff; background: #495057; color: #fff; font-size: 27px; padding: 0; margin: 0; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.35); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .1s; }
+  #wt-mic.live { background: #2b8a3e; }
+  #wt-mic.held { transform: scale(1.14); }
   .wt-screen { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; overflow: hidden; background: #000; }
   #wt-player, #wt-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .wt-empty { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 16px; text-align: center; color: #ffffffc0; font-size: .92rem; pointer-events: none; }
@@ -420,10 +554,16 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   .wt-pick span { min-width: 0; line-height: 1.3; }
   .wt-pick b { display: block; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wt-pick small { color: var(--muted); }
+  .wt-move { flex: none; display: flex; flex-direction: column; }
+  .wt-move button { width: 40px; height: 28px; border: 0; background: none; color: var(--fg); cursor: pointer; font-size: 13px; padding: 0; }
   .wt-del { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; }
   /* nút chat xuống góc dưới để khỏi đè nút toàn màn hình và video */
   main:has(#wt-root) .gk-chat { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; }
   #wt-root { padding-bottom: 56px; }
+  /* khung chat to hơn các phòng game: ở đây vừa xem vừa nhắn nhiều */
+  main:has(#wt-root) .gk-panel { width: min(420px, calc(100vw - 16px)); margin-bottom: 14px; }
+  main:has(#wt-root) .gk-log { height: min(46vh, 440px); height: min(46dvh, 440px); font-size: 16px; line-height: 1.5; }
+  main:has(#wt-root) .gk-log .gk-empty { font-size: 14px; }
   .wt-how { margin-top: 14px; } .wt-how li { margin: 6px 0; line-height: 1.5; }
   main.is-fs #wt-root { max-width: min(1100px, calc((100vh - 120px) * 1.78)); }
 </style>
