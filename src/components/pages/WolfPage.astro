@@ -32,8 +32,8 @@ const T = {
     again: 'Ván mới', toLobby: 'Về phòng chờ', waitAgain: 'Chờ chủ phòng',
     chatAll: 'Nhắn cả làng...', chatWolf: 'Nhắn cho đồng bọn...', chatDead: 'Nhắn người đã chết...', chatOff: 'Bây giờ không được nói', send: 'Gửi', logLabel: 'Trò chuyện',
     wolfOnly: '🔒 Chỉ phe Sói thấy', deadOnly: '👻', sJoin: '{n} vào phòng', sLeave: '{n} rời phòng', sNight: '🌙 Đêm thứ {n}. Cả làng đi ngủ.', sDay: '☀️ Trời sáng. Người đã chết không được nói với người sống.', sVote: '⚖️ Đến giờ bỏ phiếu.', sLovers: '💘 Bạn đã được ghép đôi. Bấm "Xem vai" để biết người yêu.', lost: 'Mất kết nối, đang nối lại...',
-    voiceOn: '🎙️ Bật thoại', micOn: '🎙️', micOff: '🔇', voiceOff: 'Tắt thoại', micTitle: 'Bật/tắt mic', voiceAsk: 'Bật thoại sẽ xin quyền dùng micro. Tiếng đi thẳng giữa các máy, nên người trong phòng bật thoại có thể biết địa chỉ mạng (IP) của nhau. Chỉ bật khi chơi với người quen. Tiếp tục?',
-    voiceDenied: 'Không dùng được micro. Hãy cho phép micro cho trang này; nếu đang mở trong Zalo hay Facebook thì mở bằng Chrome hoặc Safari.', voiceNoSupport: 'Trình duyệt này không hỗ trợ thoại.', voiceFail: '⚠️ Không nối được thoại với: {n}. Mạng có thể chặn, hãy thử Wi-Fi khác.', voiceMuted: 'Lúc này bạn không được nói', micHint: '🔇 Phòng đông nên mic đang tắt. Bấm nút 🔇 khi muốn nói, nói xong tắt đi cho đỡ ồn.', setup: '⚙️ Cài đặt và vai trong ván',
+    voiceOn: '🎙️ Bật thoại', micOn: '🎙️', micOff: '🔇', voiceOff: 'Tắt thoại', micTitle: 'Giữ để nói, bấm nhanh để bật hoặc tắt mic', voiceAsk: 'Bật thoại sẽ xin quyền dùng micro. Tiếng đi thẳng giữa các máy, nên người trong phòng bật thoại có thể biết địa chỉ mạng (IP) của nhau. Chỉ bật khi chơi với người quen. Tiếp tục?',
+    voiceDenied: 'Không dùng được micro. Hãy cho phép micro cho trang này; nếu đang mở trong Zalo hay Facebook thì mở bằng Chrome hoặc Safari.', voiceNoSupport: 'Trình duyệt này không hỗ trợ thoại.', voiceFail: '⚠️ Không nối được thoại với: {n}. Mạng có thể chặn, hãy thử Wi-Fi khác.', voiceMuted: 'Lúc này bạn không được nói', micHint: '🔇 Phòng đông nên mic đang tắt. Giữ nút 🔇 ở góc dưới để nói, thả ra là tắt. Bấm nhanh thì mic mở luôn.', setup: '⚙️ Cài đặt và vai trong ván',
     dayWord: 'giây',
     roles: {
       wolf: { icon: '🐺', name: 'Ma Sói', desc: 'Mỗi đêm cùng đồng bọn chọn một người để cắn. Ban ngày giả làm dân.' },
@@ -48,7 +48,7 @@ const T = {
       ['Mục tiêu', ['Phe Dân thắng khi diệt hết Sói.', 'Phe Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại.', 'Nếu đôi tình nhân gồm một Sói và một người phe Dân là hai người sống cuối cùng, họ thắng riêng.']],
       ['Bắt đầu ván', ['Một người tạo phòng, gửi mã hoặc link cho bạn bè. Cần từ 6 đến 15 người.', 'Chủ phòng chọn thời gian thảo luận, vai đặc biệt rồi bấm Bắt đầu.', '6-8 người có 2 Sói, 9-13 người có 3 Sói, 14-15 người có 4 Sói.', 'Mỗi người nhận một vai bí mật. Bấm vào lá bài để xem rồi bấm "Đã nhớ".']],
       ['Một vòng chơi', ['🌙 Đêm: Sói chọn con mồi, Tiên tri soi, Bảo vệ che chở. Sau đó Phù thủy thức giấc. Chạm vào ghế để chọn rồi bấm nút bên dưới.', '☀️ Sáng: công bố ai đã chết. Vai của người chết được giữ kín tới cuối ván.', '💬 Ngày: người sống thảo luận. Mọi người cùng bấm "Sẵn sàng" thì bỏ phiếu sớm.', '⚖️ Bỏ phiếu: người nhiều phiếu nhất bị treo cổ. Hòa thì không ai bị. Được đổi phiếu khi còn giờ.']],
-      ['Chat và thoại', ['Ban ngày người sống nói, ai cũng nghe.', 'Ban đêm chỉ bầy Sói nói được với nhau.', 'Người đã chết chỉ nói chuyện với nhau, và vẫn nghe được người sống ban ngày.', 'Muốn nói bằng giọng thì bấm "Bật thoại". Web tự khóa và mở tiếng theo lượt. Nên đeo tai nghe để khỏi bị hú.']],
+      ['Chat và thoại', ['Ban ngày người sống nói, ai cũng nghe.', 'Ban đêm chỉ bầy Sói nói được với nhau.', 'Người đã chết chỉ nói chuyện với nhau, và vẫn nghe được người sống ban ngày.', 'Muốn nói bằng giọng thì bấm "Bật thoại". Web tự khóa và mở tiếng theo lượt. Nên đeo tai nghe để khỏi bị hú.', 'Nút mic ở góc dưới: giữ để nói, thả ra là tắt. Bấm nhanh một cái thì mic mở luôn, bấm lần nữa để tắt.']],
       ['Mẹo', ['Đừng khoe lá bài, đừng chụp màn hình gửi nhau.', 'Lỡ thoát ra thì vào lại bằng đúng mã phòng, vai và chỗ ngồi vẫn còn.', 'Chủ phòng thoát là phòng đóng, nên chủ phòng giữ màn hình sáng.']],
     ],
     rolesTitle: 'Các vai',
@@ -78,8 +78,8 @@ const T = {
     again: 'New game', toLobby: 'Back to lobby', waitAgain: 'Waiting for the host',
     chatAll: 'Message the village...', chatWolf: 'Message your pack...', chatDead: 'Message the dead...', chatOff: 'You cannot talk now', send: 'Send', logLabel: 'Chat',
     wolfOnly: '🔒 Wolves only', deadOnly: '👻', sJoin: '{n} joined', sLeave: '{n} left', sNight: '🌙 Night {n}. The village sleeps.', sDay: '☀️ Morning. The dead cannot talk to the living.', sVote: '⚖️ Time to vote.', sLovers: '💘 You have been paired. Tap "My role" to see your lover.', lost: 'Connection lost, reconnecting...',
-    voiceOn: '🎙️ Voice', micOn: '🎙️', micOff: '🔇', voiceOff: 'Leave voice', micTitle: 'Mic on/off', voiceAsk: 'Voice asks for microphone access. Audio goes directly between devices, so people in the room with voice on can learn each other\'s network (IP) address. Only use it with people you know. Continue?',
-    voiceDenied: 'Cannot use the microphone. Allow it for this site; if you are inside another app\'s browser, open the page in Chrome or Safari.', voiceNoSupport: 'This browser does not support voice.', voiceFail: '⚠️ No voice connection with: {n}. Your network may block it, try another Wi-Fi.', voiceMuted: 'You cannot talk right now', micHint: '🔇 Big room, so your mic starts muted. Tap 🔇 to talk and mute again afterwards.', setup: '⚙️ Game settings and roles',
+    voiceOn: '🎙️ Voice', micOn: '🎙️', micOff: '🔇', voiceOff: 'Leave voice', micTitle: 'Hold to talk, tap to switch the mic on or off', voiceAsk: 'Voice asks for microphone access. Audio goes directly between devices, so people in the room with voice on can learn each other\'s network (IP) address. Only use it with people you know. Continue?',
+    voiceDenied: 'Cannot use the microphone. Allow it for this site; if you are inside another app\'s browser, open the page in Chrome or Safari.', voiceNoSupport: 'This browser does not support voice.', voiceFail: '⚠️ No voice connection with: {n}. Your network may block it, try another Wi-Fi.', voiceMuted: 'You cannot talk right now', micHint: '🔇 Big room, so your mic starts muted. Hold the 🔇 button below to talk and release to mute. A quick tap keeps it open.', setup: '⚙️ Game settings and roles',
     dayWord: 'seconds',
     roles: {
       wolf: { icon: '🐺', name: 'Werewolf', desc: 'Each night pick a victim with your pack. Pretend to be a villager by day.' },
@@ -94,7 +94,7 @@ const T = {
       ['Goal', ['The village wins when every wolf is dead.', 'The wolves win when they are at least as many as everyone else alive.', 'If two lovers, one wolf and one villager, are the last two alive, they win on their own.']],
       ['Setting up', ['One player creates a room and shares the code or link. 6 to 15 players.', 'The host picks discussion time and special roles, then starts.', '6-8 players: 2 wolves. 9-13: 3 wolves. 14-15: 4 wolves.', 'Everyone gets a secret role. Flip the card, then tap "Got it".']],
       ['A round', ['🌙 Night: wolves pick a victim, the Seer inspects, the Guard protects. Then the Witch wakes. Tap a seat, then the button below.', '☀️ Dawn: deaths are announced. Roles stay hidden until the game ends.', '💬 Day: the living discuss. If everyone taps "Ready", voting starts early.', '⚖️ Vote: the most voted player is lynched. A tie lynches nobody. You may change your vote while time lasts.']],
-      ['Chat and voice', ['By day the living talk and everyone hears.', 'At night only the wolves can talk to each other.', 'The dead talk among themselves and still hear the living by day.', 'Tap "Voice" to speak. The game mutes and unmutes by turn. Headphones prevent feedback.']],
+      ['Chat and voice', ['By day the living talk and everyone hears.', 'At night only the wolves can talk to each other.', 'The dead talk among themselves and still hear the living by day.', 'Tap "Voice" to speak. The game mutes and unmutes by turn. Headphones prevent feedback.', 'The mic button at the bottom: hold to talk and release to mute. A quick tap keeps it open, tap again to mute.']],
       ['Tips', ['Do not show your card or share screenshots.', 'If you drop out, rejoin with the same code: your role and seat are kept.', 'If the host leaves the room closes, so the host should keep the screen on.']],
     ],
     rolesTitle: 'Roles',
@@ -133,7 +133,6 @@ const T = {
         <div class="ms-tools">
           <button type="button" id="ms-role" hidden>{T.showRole}</button>
           <button type="button" id="ms-voice">{T.voiceOn}</button>
-          <button type="button" id="ms-mic" hidden title={T.micTitle} aria-label={T.micTitle}></button>
           <button type="button" id="ms-voiceoff" hidden title={T.voiceOff} aria-label={T.voiceOff}>⏏️</button>
           <span class="grow"></span>
           <button type="button" data-help aria-label={T.help} title={T.help}>📖</button>
@@ -174,6 +173,7 @@ const T = {
 
         <p class="ms-warn" id="ms-voicewarn" hidden></p>
         <footer class="ms-foot">
+          <button type="button" id="ms-mic" hidden title={T.micTitle} aria-label={T.micTitle}></button>
           <div class="ms-acts" id="ms-acts"></div>
         </footer>
       </div>
@@ -231,7 +231,32 @@ const T = {
     try { await voice.start(cur); if (!voice.micOn) addLine('sys', T.micHint); } catch { alert(T.voiceDenied); }
     paintVoice();
   });
-  $('ms-mic').addEventListener('click', () => voice.setMic(!voice.micOn));
+  // bấm nhanh: bật/tắt mic. Giữ: nói trong lúc giữ, thả ra là tắt. (mở mic ngay lúc chạm để không mất chữ đầu)
+  const HOLD_MS = 300;
+  const micBtn = $('ms-mic');
+  let press: { at: number; was: boolean; id: number } | null = null;
+  function release(cancelled: boolean) {
+    if (!press) return;
+    const { at, was } = press;
+    press = null;
+    micBtn.classList.remove('held');
+    const tap = !cancelled && performance.now() - at < HOLD_MS;
+    if (voice.on) voice.setMic(tap ? !was : false);
+  }
+  micBtn.addEventListener('pointerdown', (e) => {
+    if (press || e.button > 0 || !voice.on) return;
+    e.preventDefault();
+    press = { at: performance.now(), was: voice.micOn, id: e.pointerId };
+    try { micBtn.setPointerCapture(e.pointerId); } catch {}
+    micBtn.classList.add('held');
+    voice.setMic(true);
+  });
+  micBtn.addEventListener('pointerup', (e) => { if (e.pointerId === press?.id) release(false); });
+  micBtn.addEventListener('pointercancel', (e) => { if (e.pointerId === press?.id) release(true); });
+  micBtn.addEventListener('lostpointercapture', (e) => { if (e.pointerId === press?.id) release(true); });
+  micBtn.addEventListener('contextmenu', (e) => e.preventDefault()); // giữ lâu trên điện thoại không hiện menu
+  micBtn.addEventListener('click', (e) => { if (e.detail === 0 && voice.on) voice.setMic(!voice.micOn); }); // bàn phím
+  window.addEventListener('blur', () => release(true));
   $('ms-voiceoff').addEventListener('click', () => voice.stop());
   function paintVoice() {
     $('ms-voice').hidden = voice.on;
@@ -839,10 +864,11 @@ const T = {
   #ms-app .ms-say .ms-btn { flex: 0 0 auto; min-height: 40px; border-radius: 999px; box-shadow: none; }
 
   .ms-warn { margin: 6px 10px 0; font-size: 12.5px; color: #ffd27a; text-align: center; }
-  .ms-foot { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .ms-acts { display: flex; gap: 8px; min-height: 46px; }
-  #ms-app .ms-tools #ms-mic { min-width: 52px; font-size: 19px; }
-  #ms-app .ms-tools #ms-mic.live { background: #2b8a3e; border-color: #5fe0a0; }
+  .ms-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .ms-acts { flex: 1; min-width: 0; display: flex; gap: 8px; min-height: 54px; align-items: center; }
+  #ms-app #ms-mic { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 2px solid #ffffff3d; background: #ffffff17; font-size: 24px; padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .1s; }
+  #ms-app #ms-mic.live { background: #2b8a3e; border-color: #5fe0a0; box-shadow: 0 0 14px #5fe0a066; }
+  #ms-app #ms-mic.held { transform: scale(1.14); }
   #ms-app .ms-acts .ms-btn.ghost { flex: 0 1 auto; }
 
   .ms-modal { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; background: #05060ae6; }
