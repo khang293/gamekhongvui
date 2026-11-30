@@ -186,7 +186,7 @@ const ui = { ...t };
   type Inp = { l: boolean; r: boolean; jump: boolean; down: boolean };
   interface Pl {
     side: number; x: number; h: number; vx: number; vh: number; ph: number; lean: number;
-    swing: null | { t: number; dur: number; done: boolean }; cool: number; hitReq: boolean; inp: Inp; ai: number; col: string; col2: string; name: string;
+    swing: null | { t: number; dur: number; done: boolean; low: boolean }; cool: number; hitReq: boolean; inp: Inp; ai: number; col: string; col2: string; name: string;
     planHit: number; aiSmash: boolean; aiNx: number; aiNt: number;
     aiT: number; aiX: number; aiHas: boolean; aiHitT: number; aiJump: boolean; aiJumped: boolean; aiMiss: boolean; aiTerr: number; aiServeT: number; aiHitH: number;
     flash: number;
@@ -292,8 +292,17 @@ const ui = { ...t };
   }
 
   // ---------- Vị trí vợt ----------
+  // góc vợt theo tiến độ vung (0 = thẳng lên, dương = phía trước). low: móc từ dưới-sau lên trước; ngược lại đập từ trên xuống
+  const swingAngle = (low: boolean, prog: number) => (low ? 3.9 - prog * 3.4 : -0.7 + prog * 3.1);
+  // cầu lúc sắp chạm vợt thấp hơn vai (và đang đứng đất) thì móc
+  function isLowShot(p: Pl) {
+    if (p.h > 20) return false;
+    const s = { x: SH.x, y: SH.y, vx: SH.vx, vy: SH.vy };
+    for (let t = 0; t < SWING * 0.45; t += STEP) integrate(s, STEP);
+    return s.y > shoulderY(p) + 8;
+  }
   function racketHead(p: Pl, prog: number) {
-    const d = dirOf(p), a = -0.7 + prog * 3.1, sx = p.x, sy = shoulderY(p);
+    const d = dirOf(p), a = swingAngle(!!p.swing?.low, prog), sx = p.x, sy = shoulderY(p);
     return { x: sx + d * Math.sin(a) * RACKET_R, y: sy - Math.cos(a) * RACKET_R, a };
   }
 
@@ -422,7 +431,7 @@ const ui = { ...t };
     if (p.hitReq) {
       p.hitReq = false;
       if (state === 'serve' && server === p.side && !serveBusy) startServe(p);
-      else if (state === 'rally' && !p.swing && p.cool <= 0) { p.swing = { t: 0, dur: SWING, done: false }; if (!simMode) sfx.tone(420, 0.1, 'sine', 0.05, 220); }
+      else if (state === 'rally' && !p.swing && p.cool <= 0) { p.swing = { t: 0, dur: SWING, done: false, low: isLowShot(p) }; if (!simMode) sfx.tone(420, 0.1, 'sine', 0.05, 220); }
     }
     if (p.swing) {
       p.swing.t += STEP;
@@ -444,18 +453,18 @@ const ui = { ...t };
   }
   function placeHeld() {
     const p = P[server], d = dirOf(p);
-    SH.x = p.x + d * 20; SH.y = GROUND - p.h - 92;
+    SH.x = p.x + d * 34; SH.y = GROUND - p.h - 62;
   }
   function startServe(p: Pl) {
     serveBusy = true; serveT = 0; serveDown = p.inp.down;
-    SH.vx = 0; SH.vy = -270;
+    SH.vx = 0; SH.vy = -60;
   }
   function launchServe() {
     const p = P[server], d = dirOf(p);
     const short = serveDown;
     const tgt = short ? 105 + rnd(-15, 15) : 290 + rnd(-20, 20);
     const targets = short ? [tgt, tgt + 40, tgt + 90] : [tgt, tgt - 40, tgt - 90, tgt - 140];
-    const sol = solveShot(SH.x, SH.y, d, short ? [40, 28, 16, 4, -8] : [62, 56, 50, 44], targets, short ? 520 : 1150);
+    const sol = solveShot(SH.x, SH.y, d, short ? [64, 56, 48, 40, 32] : [66, 60, 54, 48], targets, short ? 900 : 1400);
     if (sol) { SH.vx = sol.vx; SH.vy = sol.vy; } else { SH.vx = d * 500; SH.vy = -520; }
     state = 'rally'; stT = 0; rallyT = 0; lastHitter = server; hitsInRally = 1; serveBusy = false;
     if (!simMode) { impact(SH.x, SH.y, false); snd('pop'); sfx.tone(900, 0.06, 'triangle', 0.1, 500); }
@@ -599,7 +608,7 @@ const ui = { ...t };
       if (serveBusy) {
         serveT += STEP;
         const sv = P[server];
-        if (serveT >= 0.14 && !sv.swing) sv.swing = { t: 0, dur: SWING, done: true };
+        if (serveT >= 0.1 && !sv.swing) sv.swing = { t: 0, dur: SWING, done: true, low: true };
         stepShuttle();
         if (serveT >= 0.26) launchServe();
       } else stepShuttle();
@@ -681,7 +690,9 @@ const ui = { ...t };
     g.beginPath(); g.ellipse(fx0, GROUND + 3, sw, 5, 0, 0, TAU); g.fill();
     const air = p.h > 4;
     const hipY = fy - 30, lean = p.lean * d * 0.4 + p.lean * 0.6;
-    const neck = { x: fx0 + lean, y: fy - 54 }, hip = { x: fx0 - lean * 0.3, y: hipY };
+    // cú móc: hơi cúi người về trước
+    const low = !!p.swing?.low, dip = low ? Math.sin(Math.PI * Math.min(1, p.swing!.t / p.swing!.dur)) : 0;
+    const neck = { x: fx0 + lean + d * 6 * dip, y: fy - 54 + 5 * dip }, hip = { x: fx0 - lean * 0.3, y: hipY };
     g.strokeStyle = p.col; g.lineWidth = 4.2;
     // chân
     const legs: [number, number, number, number][] = [];
@@ -711,7 +722,7 @@ const ui = { ...t };
     g.beginPath(); g.moveTo(shx, shy); g.lineTo(shx - d * (8 - sw2 * 0.3), shy + 12); g.lineTo(shx - d * (12 - sw2), shy + 22 - (air ? 8 : 0)); g.stroke();
     // tay và vợt
     let a: number;
-    if (p.swing) a = -0.7 + (p.swing.t / p.swing.dur) * 3.1;
+    if (p.swing) a = swingAngle(p.swing.low, p.swing.t / p.swing.dur);
     else a = 0.95 + Math.sin(clock * 5 + p.side) * 0.05 - (air ? 0.25 : 0);
     const ux = d * Math.sin(a), uy = -Math.cos(a);
     const hand = { x: shx + ux * 24, y: shy + uy * 24 };
@@ -722,7 +733,7 @@ const ui = { ...t };
       const prog = p.swing.t / p.swing.dur;
       g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6;
       g.beginPath();
-      const a0 = -0.7, steps = 8;
+      const a0 = swingAngle(low, 0), steps = 8;
       for (let i = 0; i <= steps; i++) { const aa = a0 + (a - a0) * i / steps; const x = shx + d * Math.sin(aa) * RACKET_R, y = shy - Math.cos(aa) * RACKET_R; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
       g.stroke();
       void prog;
