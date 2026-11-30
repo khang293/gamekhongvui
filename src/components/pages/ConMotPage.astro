@@ -510,7 +510,12 @@ const T = {
 
   function openChat(say: (t: string) => void, mySlot: number, bind: (cb: (m: { slot: number; name: string; text: string }) => void) => void) {
     chat?.destroy();
-    chat = mountChat(LANG, say);
+    // ném đồ: ghế của mình ở dưới (#cm-me), người khác theo data-seat
+    chat = mountChat(LANG, say, {
+      me: () => mySlot,
+      el: (slot) => (slot === mySlot ? $('cm-me') : table.querySelector(`.cm-opp[data-seat="${slot}"]`)),
+      pick: (t) => { const el = t.closest<HTMLElement>('.cm-opp'); return el ? Number(el.dataset.seat) : null; },
+    });
     bind((m) => chat?.add(m, m.slot === mySlot));
   }
   function teardown() {

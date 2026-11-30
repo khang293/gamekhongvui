@@ -535,14 +535,20 @@ const T = {
   // chat và biểu cảm trong phòng
   let chat: ChatBox | null = null;
   const closeChat = () => { chat?.destroy(); chat = null; };
+  // ném đồ: vị trí các ghế quanh bàn
+  const seatsFx = (me: () => number) => ({
+    me,
+    el: (slot: number) => document.querySelector(`.xd-seat[data-s="${slot}"]`),
+    pick: (t: Element) => { const el = t.closest<HTMLElement>('.xd-seat'); return el ? Number(el.dataset.s) : null; },
+  });
   function hostChat(room: { say(t: string): void; onChat: any }) {
     closeChat();
-    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => room.say(t));
+    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => room.say(t), seatsFx(() => 0));
     room.onChat = (m: any) => chat?.add(m, m.slot === 0);
   }
   function guestChat(rc: { say(t: string): void; onChat: any }, slot: number) {
     closeChat();
-    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => rc.say(t));
+    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => rc.say(t), seatsFx(() => slot));
     rc.onChat = (m: any) => chat?.add(m, m.slot === slot);
   }
 

@@ -534,7 +534,7 @@ const MODE_KEYS = ['chips', 'single', 'points'];
   function renderSeats() {
     const s = ns!, v = s.view!;
     const slots: Record<string, HTMLElement> = { top: $('tl-s-top'), left: $('tl-s-left'), right: $('tl-s-right') };
-    for (const k in slots) { slots[k].hidden = true; slots[k].innerHTML = ''; slots[k].className = 'tl-seat'; }
+    for (const k in slots) { slots[k].hidden = true; slots[k].innerHTML = ''; slots[k].className = 'tl-seat'; delete slots[k].dataset.slot; }
     const n = s.settings.n;
     for (let slot = 0; slot < n; slot++) {
       if (slot === s.mySlot) continue;
@@ -542,6 +542,7 @@ const MODE_KEYS = ['chips', 'single', 'points'];
       if (!el) continue;
       const ps = s.slots[slot];
       el.hidden = false;
+      el.dataset.slot = String(slot);
       const seat = s.seats.indexOf(slot);
       const name = esc(ps.name);
       const human = ps.kind === 'human';
@@ -1042,14 +1043,20 @@ const MODE_KEYS = ['chips', 'single', 'points'];
   // chat và biểu cảm trong phòng
   let chat: ChatBox | null = null;
   const closeChat = () => { chat?.destroy(); chat = null; };
+  // ném đồ: vị trí các ghế trên bàn
+  const seatsFx = (me: () => number) => ({
+    me,
+    el: (slot: number) => (slot === me() ? $('tl-me') : document.querySelector(`.tl-seat[data-slot="${slot}"]:not([hidden])`)),
+    pick: (t: Element) => { const el = t.closest<HTMLElement>('.tl-seat[data-slot]'); return el ? Number(el.dataset.slot) : null; },
+  });
   function hostChat(room: { say(t: string): void; onChat: any }) {
     closeChat();
-    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => room.say(t));
+    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => room.say(t), seatsFx(() => 0));
     room.onChat = (m: any) => chat?.add(m, m.slot === 0);
   }
   function guestChat(rc: { say(t: string): void; onChat: any }, slot: number) {
     closeChat();
-    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => rc.say(t));
+    chat = mountChat((document.documentElement.lang.startsWith('en') ? 'en' : 'vi'), (t) => rc.say(t), seatsFx(() => slot));
     rc.onChat = (m: any) => chat?.add(m, m.slot === slot);
   }
 

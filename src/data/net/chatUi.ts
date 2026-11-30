@@ -1,12 +1,13 @@
 // Khung chat và thả biểu cảm nổi ở góc màn hình, dùng chung cho mọi phòng online.
 // Nội dung người khác gửi chỉ được đưa lên trang bằng textContent.
 import type { ChatMsg } from './room';
+import { mountThrows, parseThrow, type Seats } from './throwFx';
 
 export interface ChatBox { add(m: ChatMsg, mine: boolean): void; destroy(): void }
 
 const TEXT = {
-  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Tin nhắn chỉ hiện trong phòng, không được lưu lại.', you: 'Bạn' },
-  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. Messages stay in the room and are not saved.', you: 'You' },
+  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Tin nhắn chỉ hiện trong phòng, không được lưu lại.', you: 'Bạn', throwHint: 'Mẹo: bấm vào người khác trên bàn để ném đồ 🍅' },
+  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. Messages stay in the room and are not saved.', you: 'You', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
 };
 const EMOJIS = ['😂', '😎', '😭', '😡', '😱', '👍', '👏', '🤝', '💣', '🔥', '🐷', '🎉'];
 const isEmoji = (t: string) => EMOJIS.includes(t);
@@ -34,7 +35,7 @@ main:has(#pk-v-lobby) .gk-chat, main:has(#cm-root) .gk-chat { top: 124px; } /* p
 @keyframes gkBounce { from { opacity: 0; transform: scale(.2) translateY(30px); } }
 `;
 
-export function mountChat(lang: 'vi' | 'en', say: (text: string) => void): ChatBox {
+export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?: Seats): ChatBox {
   const T = TEXT[lang] || TEXT.vi;
   if (!document.getElementById('gk-chat-css')) {
     const st = document.createElement('style');
@@ -64,6 +65,8 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void): ChatB
   form.append(input, send);
   form.addEventListener('submit', (e) => { e.preventDefault(); const t = input.value.trim(); if (t) { say(t); input.value = ''; } });
   panel.append(log, emo, form);
+  if (seats) { const tip = el('p', '', T.throwHint); tip.style.cssText = 'margin:8px 0 0;font-size:12.5px;opacity:.7'; panel.appendChild(tip); }
+  const throws = seats ? mountThrows(lang, say, seats) : null;
   const fab = el('button', 'gk-fab', '💬');
   fab.type = 'button'; fab.setAttribute('aria-label', T.open); fab.title = T.open;
   const badge = el('b'); badge.hidden = true; fab.appendChild(badge);
@@ -78,6 +81,8 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void): ChatB
 
   return {
     add(m, mine) {
+      const th = parseThrow(m.text);
+      if (th) { throws?.play(m.slot, th.item, th.to); return; } // ném đồ: chỉ chạy hiệu ứng, không ghi vào chat
       log.querySelector('.gk-empty')?.remove();
       const who = mine ? T.you : m.name;
       const line = el('p', mine ? 'mine' : '');
@@ -95,6 +100,6 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void): ChatB
       setTimeout(() => t.remove(), isEmoji(m.text) ? 2500 : 4500);
       if (!mine) { unread++; paint(); }
     },
-    destroy() { root.remove(); },
+    destroy() { throws?.destroy(); root.remove(); },
   };
 }
