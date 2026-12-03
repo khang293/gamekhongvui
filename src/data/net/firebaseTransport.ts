@@ -60,26 +60,35 @@ export class FirebaseTransport implements Transport {
       this.id = id;
       this.isHost = !!wantedId;
       await this.register();
-      // mạng chập chờn: Firebase tự xóa bản ghi khi mất kết nối, nên có mạng lại thì đăng ký lại
+      // mạng chập chờn hay chuyển app: Firebase tự xóa bản ghi khi mất kết nối, nên có mạng lại thì đăng ký lại,
+      // rồi nghe lại từ đầu: lúc nối lại mà bản ghi chưa có thì quy tắc bảo mật từ chối và hủy hẳn bộ nghe cũ
       let first = true;
       this.stops.push(m.onValue(this.ref('.info/connected'), (s) => {
         if (first) { first = false; return; }
-        if (s.val() === true && !this.closed) this.register().catch(() => {});
+        if (s.val() === true && !this.closed) this.register().then(() => { if (!this.closed) this.listen(); }).catch(() => {});
       }));
-      this.stops.push(m.onChildAdded(this.ref('inbox/' + id), (s) => {
-        const v = s.val();
-        m.remove(s.ref).catch(() => {});
-        if (!v || typeof v.f !== 'string' || typeof v.d !== 'string' || this.closed) return;
-        if (this.msgCbs.length) this.msgCbs.forEach((cb) => cb(v.f, v.d)); else this.queued.push([v.f, v.d]);
-      }));
-      if (this.isHost) {
-        this.stops.push(m.onChildAdded(this.ref('links/' + id), (s) => { const p = s.key as string; if (!this.peers.has(p)) { this.peers.add(p); this.joinCbs.forEach((cb) => cb(p)); } }));
-        this.stops.push(m.onChildRemoved(this.ref('links/' + id), (s) => this.gone(s.key as string)));
-      }
+      this.listen();
       return id;
     } catch (e) {
       if (e instanceof TransportError) throw e;
       throw new TransportError('network', String((e as any)?.code || (e as any)?.message || e));
+    }
+  }
+
+  private unlisten: (() => void)[] = [];
+  /** Nghe hộp thư của mình, và (chủ phòng) danh sách khách. Gọi lại được: bộ nghe cũ bị gỡ trước. */
+  private listen() {
+    const { m } = this.fb!, id = this.id;
+    for (const stop of this.unlisten.splice(0)) stop();
+    this.unlisten.push(m.onChildAdded(this.ref('inbox/' + id), (s) => {
+      const v = s.val();
+      m.remove(s.ref).catch(() => {});
+      if (!v || typeof v.f !== 'string' || typeof v.d !== 'string' || this.closed) return;
+      if (this.msgCbs.length) this.msgCbs.forEach((cb) => cb(v.f, v.d)); else this.queued.push([v.f, v.d]);
+    }));
+    if (this.isHost) {
+      this.unlisten.push(m.onChildAdded(this.ref('links/' + id), (s) => { const p = s.key as string; if (!this.peers.has(p)) { this.peers.add(p); this.joinCbs.forEach((cb) => cb(p)); } }));
+      this.unlisten.push(m.onChildRemoved(this.ref('links/' + id), (s) => this.gone(s.key as string)));
     }
   }
 
@@ -149,7 +158,7 @@ export class FirebaseTransport implements Transport {
   close() {
     if (this.closed) return;
     this.closed = true;
-    for (const s of this.stops.splice(0)) { try { s(); } catch {} }
+    for (const s of [...this.stops.splice(0), ...this.unlisten.splice(0)]) { try { s(); } catch {} }
     this.peers.clear();
     if (!this.fb || !this.id) return;
     const { m } = this.fb;
