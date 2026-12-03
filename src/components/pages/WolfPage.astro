@@ -196,7 +196,7 @@ const T = {
   import { WNetHost, WNetClient, type WViewHooks, type Rtc } from '../../data/wolfNet';
   import { RoomVoice, bindTalkButton } from '../../data/net/voice';
   import { FirebaseTransport } from '../../data/net/firebaseTransport';
-  import { normCode, validCode, sanitizeName, RoomError, HISTORY_MAX } from '../../data/net/room';
+  import { normCode, validCode, sanitizeName, RoomError, HISTORY_MAX, chatTime } from '../../data/net/room';
   import { guardLeave } from '../../data/net/leaveGuard';
 
   const root = document.getElementById('ms-root') as HTMLElement;
@@ -255,9 +255,10 @@ const T = {
 
   // ---------- chat ----------
   const logBox = $('ms-log');
-  function addLine(cls: string, text: string, who = '', old = false) {
+  function addLine(cls: string, text: string, who = '', old = false, at?: number) {
     const line = el('p', cls);
     if (who) line.append(el('b', '', who), document.createTextNode(text)); else line.textContent = text;
+    if (who && at) line.prepend(el('small', '', chatTime(at)));
     const stick = !old && (logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40 || (!!cur && who === T.you));
     logBox.appendChild(line);
     while (logBox.childElementCount > HISTORY_MAX) logBox.firstElementChild!.remove();
@@ -275,7 +276,7 @@ const T = {
       return;
     }
     const who = cur && l.slot === cur.mySlot ? T.you : l.name;
-    addLine(l.kind, l.text, l.kind === 'wolf' ? `🐺 ${who}` : l.kind === 'dead' ? `👻 ${who}` : who, l.old);
+    addLine(l.kind, l.text, l.kind === 'wolf' ? `🐺 ${who}` : l.kind === 'dead' ? `👻 ${who}` : who, l.old, l.at);
     if (!l.old && cur && l.slot !== cur.mySlot) sfx.play('tap', 0.3);
   }
   const msgIn = $('ms-msg') as HTMLInputElement;
@@ -831,6 +832,7 @@ const T = {
   .ms-body > .ms-note { flex: none; }
   .ms-log { flex: 1 1 0; min-height: 80px; overflow-y: auto; background: #00000057; border: 1px solid #ffffff14; border-radius: 16px; padding: 8px 10px; font-size: 13.5px; overflow-wrap: anywhere; user-select: text; }
   .ms-log p { margin: 0 0 4px; }
+  .ms-log p small { margin-right: 6px; font-size: 11px; opacity: .55; font-variant-numeric: tabular-nums; }
   .ms-log b { color: var(--accent); margin-right: 6px; }
   .ms-log .wolf b { color: #ff8787; }
   .ms-log .dead { color: #c5c9dc; }

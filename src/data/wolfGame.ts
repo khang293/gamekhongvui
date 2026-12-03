@@ -31,7 +31,7 @@ export interface WState {
   chat: 'all' | 'wolf' | 'dead' | '';  // mình đang nhắn kênh nào
 }
 export type SysCode = 'join' | 'leave' | 'night' | 'day' | 'vote' | 'lovers';
-export interface WLog { game: 'ms'; k: 'log'; kind: 'chat' | 'wolf' | 'dead' | 'sys'; slot: number; name: string; text: string; code: SysCode | ''; n?: number; old?: boolean }
+export interface WLog { game: 'ms'; k: 'log'; kind: 'chat' | 'wolf' | 'dead' | 'sys'; slot: number; name: string; text: string; code: SysCode | ''; n?: number; old?: boolean; at?: number }
 
 export interface WHooks {
   onState(): void;

@@ -9,7 +9,7 @@ const g = gamesUi[lang];
 const T = {
   vi: {
     title: 'Xem Chung', sub: 'Tạo phòng, gửi link, rồi cùng xem và nghe YouTube. Ai cũng chọn bài, dừng, tua được. Tối đa 15 người.',
-    namePh: 'Tên của bạn', defName: 'Bạn', create: 'Tạo phòng', codePh: 'Mã phòng', join: 'Vào phòng', connecting: 'Đang kết nối...',
+    namePh: 'Tên của bạn', defName: 'Bạn', rejoinAsk: 'Vào lại phòng', rejoin: 'Vào lại', skip: 'Bỏ qua', create: 'Tạo phòng', codePh: 'Mã phòng', join: 'Vào phòng', connecting: 'Đang kết nối...',
     note: 'Phòng chạy qua máy chủ Firebase của Google, video phát trực tiếp từ YouTube. Chỉ gửi link cho người bạn quen.',
     roomCode: 'Mã phòng', copyLink: '📋 Mời bạn', copied: 'Đã chép link', leave: 'Rời phòng', leaveConfirm: 'Rời phòng? Nếu bạn là chủ phòng, phòng sẽ đóng.',
     linkPh: 'Dán link YouTube vào đây', add: 'Thêm', playNow: 'Phát ngay', paste: 'Dán', badLink: 'Đây không phải link video YouTube.', added: 'Đã thêm vào danh sách',
@@ -37,7 +37,7 @@ const T = {
   },
   en: {
     title: 'Watch Together', sub: 'Create a room, share the link, then watch and listen to YouTube together. Anyone can pick, pause and seek. Up to 15.',
-    namePh: 'Your name', defName: 'You', create: 'Create room', codePh: 'Room code', join: 'Join', connecting: 'Connecting...',
+    namePh: 'Your name', defName: 'You', rejoinAsk: 'Go back to room', rejoin: 'Rejoin', skip: 'Skip', create: 'Create room', codePh: 'Room code', join: 'Join', connecting: 'Connecting...',
     note: 'Rooms run through Google Firebase and video plays straight from YouTube. Only share the link with people you know.',
     roomCode: 'Room code', copyLink: '📋 Invite', copied: 'Link copied', leave: 'Leave room', leaveConfirm: 'Leave the room? If you are the host, the room closes.',
     linkPh: 'Paste a YouTube link here', add: 'Add', playNow: 'Play now', paste: 'Paste', badLink: 'That is not a YouTube video link.', added: 'Added to the list',
@@ -73,6 +73,11 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
 
   <div id="wt-root" data-ui={JSON.stringify(T)}>
     <div id="wt-setup">
+      <div class="wt-back" id="wt-back" hidden>
+        <span>{T.rejoinAsk} <b id="wt-backcode"></b>?</span>
+        <button type="button" class="btn sm" id="wt-backyes">{T.rejoin}</button>
+        <button type="button" class="btn sm ghost" id="wt-backno">{T.skip}</button>
+      </div>
       <div class="bd-row"><input id="wt-name" class="wt-input" type="text" maxlength="16" autocomplete="nickname" placeholder={T.namePh} aria-label={T.namePh} /><button type="button" class="btn" id="wt-create">🌐 {T.create}</button></div>
       <div class="bd-row"><input id="wt-code" class="wt-input wt-codein" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={T.codePh} aria-label={T.codePh} /><button type="button" class="btn ghost" id="wt-join">🔑 {T.join}</button></div>
       <p class="wt-err" id="wt-err" aria-live="polite"></p>
@@ -158,6 +163,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   // trình phát đôi khi đơ hẳn (hay gặp sau khi tua): bài từng chạy mà đứng lâu thì dựng trình phát mới
   let stuckSince = 0, playedKey = 0, rebuiltAt = -1e9, rebuilt = 0;
   let starting = false, reportTimer = 0; // starting: mình vừa bảo phát mà trình phát chưa chạy
+  let held = false; // người dùng vừa bấm dừng hoặc phát, đang chờ báo cho phòng: đừng làm ngược lại
   const videoTitle = (): string => player?.getVideoData?.()?.title || '';
   let lastTime = 0, lastAt = 0;
   const quiet = (ms = 1500) => { quietUntil = performance.now() + ms; lastAt = 0; };
@@ -197,7 +203,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   }
   function destroyPlayer() {
     try { player?.destroy(); } catch {}
-    player = null; ready = false; loadedKey = 0; followed = false; waitingSince = 0; starting = false;
+    player = null; ready = false; loadedKey = 0; followed = false; waitingSince = 0; starting = false; held = false;
     clearTimeout(reportTimer);
     $('wt-player').replaceChildren();
     message('');
@@ -213,7 +219,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     if (!ready) return;
     const pos = expected();
     if (loadedKey !== t.key) {
-      loadedKey = t.key; followed = false; starting = false; waitingSince = performance.now();
+      loadedKey = t.key; followed = false; starting = false; held = false; waitingSince = performance.now();
       clearTimeout(reportTimer);
       stuckSince = 0;
       if (playedKey !== t.key) rebuilt = 0;
@@ -222,6 +228,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
       if (s.playing) player.loadVideoById(arg); else player.cueVideoById(arg);
       return;
     }
+    if (held) return;
     const state = player.getPlayerState(), at = player.getCurrentTime() || 0;
     const off = Math.abs(at - pos) > (s.playing ? 2 : 1);
     if (s.playing) {
@@ -249,17 +256,28 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
         return;
       }
     }
-    if (state === ENDED) { send({ type: 'ended', key: t.key }); return; }
+    // tín hiệu "hết bài" của bài trước có khi tới muộn: chỉ tin khi chính bài này đã chạy và đang ở sát cuối
+    if (state === ENDED) {
+      const length = player.getDuration?.() || 0;
+      if (followed && player.getVideoData?.()?.video_id === t.vid && (!length || length - player.getCurrentTime() < 5)) send({ type: 'ended', key: t.key });
+      return;
+    }
     // Trạng thái trùng với phòng là do mình vừa làm theo, không cần báo. Khác phòng thì chờ một nhịp cho chắc là người dùng bấm.
-    clearTimeout(reportTimer);
-    if (followed && (state === PLAYING || state === PAUSED)) reportTimer = window.setTimeout(() => report(t.key, state), 300);
+    clearTimeout(reportTimer); held = false;
+    if (followed && (state === PLAYING || state === PAUSED)) {
+      held = (state === PLAYING) !== s.playing && performance.now() >= quietUntil;
+      // không báo gì cho phòng thì làm theo phòng trở lại
+      reportTimer = window.setTimeout(() => { const was = held; held = false; if (!report(t.key, state) && was) apply(); }, 300);
+    }
   }
-  function report(key: number, state: number) {
+  function report(key: number, state: number): boolean {
     const s = cur;
     // đang chuyển trang hay tắt màn hình thì video tự dừng: không tính là bấm dừng
-    if (!s || !ready || s.cur !== key || loadedKey !== key || document.visibilityState !== 'visible' || player.getPlayerState() !== state) return;
+    if (!s || !ready || s.cur !== key || loadedKey !== key || document.visibilityState !== 'visible' || player.getPlayerState() !== state) return false;
     if (state === PLAYING && !s.playing) send({ type: 'play', key, pos: player.getCurrentTime() });
     else if (state === PAUSED && s.playing && !starting) send({ type: 'pause', key, pos: player.getCurrentTime() }); // starting: trình duyệt chặn tự phát
+    else return false;
+    return true;
   }
   // phát hiện tua (YouTube không báo sự kiện tua): vị trí nhảy khác hẳn thời gian đã trôi
   setInterval(() => {
@@ -454,6 +472,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   const setBusy = (on: boolean) => { connecting = on; ($('wt-create') as HTMLButtonElement).disabled = on; ($('wt-join') as HTMLButtonElement).disabled = on; };
   async function createRoom() {
     if (connecting) return;
+    $('wt-back').hidden = true; store(ROOM_KEY, null);
     setBusy(true); teardown(); setErr('connecting');
     const sid = session;
     try {
@@ -469,6 +488,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
     const code = normCode(codeRaw);
     if (connecting) return;
     if (!validCode(code)) { setErr('badcode'); return; }
+    $('wt-back').hidden = true;
     setBusy(true); teardown(); setErr('connecting');
     const sid = session;
     const client: WatchNetClient = new WatchNetClient(peers, {
@@ -502,7 +522,13 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   if (invite) codeIn.value = invite;
   try {
     const saved = JSON.parse(read(ROOM_KEY) || 'null');
-    if (saved && saved.code && saved.token && Date.now() - saved.at < 60 * 60 * 1000 && (!invite || invite === saved.code)) void joinRoom(saved.code, saved.name, saved.token);
+    // còn nhớ phòng cũ thì hỏi, không tự vào
+    if (saved && saved.code && saved.token && Date.now() - saved.at < 60 * 60 * 1000 && (!invite || invite === saved.code)) {
+      $('wt-backcode').textContent = saved.code;
+      $('wt-back').hidden = false;
+      $('wt-backyes').addEventListener('click', () => void joinRoom(saved.code, saved.name, saved.token));
+      $('wt-backno').addEventListener('click', () => { store(ROOM_KEY, null); $('wt-back').hidden = true; });
+    }
   } catch {}
   if (location.hash === '#debug') (window as any).__wt = { get state() { return cur; }, get player() { return ready ? player : null; }, expected, send, voice };
 </script>
@@ -513,6 +539,9 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   .wt-input { min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid #8886; background: var(--bg); color: inherit; font: inherit; font-size: 16px; max-width: 100%; min-width: 0; }
   .wt-codein { width: 150px; text-transform: uppercase; letter-spacing: .25em; font-weight: 800; text-align: center; }
   .wt-err { margin: 4px 0; color: #e8590c; font-weight: 700; } .wt-err:empty { display: none; }
+  .wt-back { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 2px dashed currentColor; border-radius: 12px; }
+  .wt-back span { flex: 1 1 100%; }
+  .wt-back[hidden] { display: none; }
   .wt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .wt-codebox { margin-right: auto; font-size: .9rem; }
   .wt-codebox b { font: 800 1.35rem ui-monospace, Consolas, monospace; letter-spacing: .18em; color: var(--accent); }
@@ -564,6 +593,7 @@ const HEARTS = ['❤️', '😍', '😂', '👏', '🔥', '🎵'];
   main:has(#wt-root) .gk-panel { width: min(420px, calc(100vw - 16px)); margin-bottom: 14px; }
   main:has(#wt-root) .gk-log { height: min(46vh, 440px); height: min(46dvh, 440px); font-size: 16px; line-height: 1.5; }
   main:has(#wt-root) .gk-log .gk-empty { font-size: 14px; }
+  main:has(#wt-root) .gk-panel:has(.gk-more:not([hidden])) .gk-log { height: 26vh; height: 26dvh; }
   .wt-how { margin-top: 14px; } .wt-how li { margin: 6px 0; line-height: 1.5; }
   main.is-fs #wt-root { max-width: min(1100px, calc((100vh - 120px) * 1.78)); }
 </style>

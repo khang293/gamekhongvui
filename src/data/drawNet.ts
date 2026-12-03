@@ -1,6 +1,6 @@
 // Vẽ và đoán chữ qua phòng online: máy chủ phòng chạy DGGame, gửi cho mỗi người trạng thái riêng, dòng chat và nét vẽ.
 import { DGGame, cleanOp, packOps, MAX_PLAYERS, type DGState, type DGLog, type DGSettings, type Op } from './drawGame';
-import { RoomHost, RoomClient, History, HISTORY_MAX, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type Member, type RejectReason, type JoinInfo } from './net/room';
+import { RoomHost, RoomClient, History, HISTORY_MAX, chatStamp, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type Member, type RejectReason, type JoinInfo } from './net/room';
 import { TransportError, type Transport } from './net/transport';
 
 const AWAY_REMOVE_MS = 600000; // giữ ghế và điểm 10 phút cho người rời hay mất mạng
@@ -22,6 +22,7 @@ export class DGNetHost {
       onLog: (line, to) => {
         // giữ lại cho người vào sau; dòng chỉ một số người được đọc thì chỉ gửi lại cho đúng họ
         if (['chat', 'secret', 'got', 'word'].includes(line.kind)) {
+          line = { ...line, at: Date.now() };
           const token = (slot: number) => this.room.members.find((x) => x.slot === slot)?.token || '';
           line = { ...line, n: this.past.add(line, token(line.slot), to ? to.map(token).filter(Boolean) : null) };
         }
@@ -139,12 +140,12 @@ export class DGNetClient {
           hooks.onOps(ops, !!p.reset);
         } else if (p.k === 'log' && LOGS.includes(p.kind) && int(p.slot, 0, MAX_PLAYERS - 1)) {
           if (int(p.n, 1)) this.seen = Math.max(this.seen, p.n);
-          hooks.onLog({ game: 'dg', k: 'log', kind: p.kind, slot: p.slot, name: sanitizeName(p.name), text: cleanChat(p.text) });
+          hooks.onLog({ game: 'dg', k: 'log', kind: p.kind, slot: p.slot, name: sanitizeName(p.name), text: cleanChat(p.text), at: chatStamp(p.at) });
         } else if (p.k === 'hist' && Array.isArray(p.lines)) {
           for (const l of p.lines.slice(0, HISTORY_MAX)) {
             if (!l || !['chat', 'secret', 'got', 'word'].includes(l.kind) || !int(l.slot, -1, MAX_PLAYERS - 1) || !int(l.n, 1) || l.n <= this.seen) continue;
             this.seen = l.n;
-            hooks.onLog({ game: 'dg', k: 'log', kind: l.kind, slot: l.slot, name: sanitizeName(l.name), text: cleanChat(l.text), old: true });
+            hooks.onLog({ game: 'dg', k: 'log', kind: l.kind, slot: l.slot, name: sanitizeName(l.name), text: cleanChat(l.text), at: chatStamp(l.at), old: true });
           }
         }
       },

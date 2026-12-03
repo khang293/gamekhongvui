@@ -94,6 +94,14 @@ export interface ChatMsg {
   slot: number; name: string; text: string;
   old?: boolean;  // tin gửi lại cho người vào sau: không kêu, không hiện bong bóng
   mine?: boolean; // tin cũ do chính người này gửi
+  at?: number;    // lúc chủ phòng nhận tin (mili giây), để người vào sau thấy đúng giờ đã nhắn
+}
+export const chatStamp = (v: unknown): number | undefined => (typeof v === 'number' && v > 0 && v < 8.64e15 ? v : undefined);
+/** Giờ:phút theo máy người xem. */
+export function chatTime(at?: number): string {
+  if (!at) return '';
+  const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 /** Bỏ ký tự điều khiển, gộp khoảng trắng, cắt tối đa CHAT_MAX ký tự. Chỉ được hiển thị bằng textContent. */
 export function cleanChat(s: unknown): string {
@@ -103,7 +111,7 @@ export function cleanChat(s: unknown): string {
 
 // ---------- Tin cũ cho người vào sau ----------
 // Chủ phòng giữ tạm trong bộ nhớ (không lưu trên máy chủ), phòng đóng là mất.
-export const HISTORY_MAX = 2000; // coi như giữ hết một buổi chơi; có chặn trên để phòng mở cả ngày không phình mãi
+export const HISTORY_MAX = 10000; // coi như giữ hết một buổi chơi; có chặn trên để phòng mở cả ngày không phình mãi
 const PACK_CHARS = 11000; // mỗi gói gửi lại phải nhỏ hơn MAX_MSG
 export type Past<T> = T & { n: number; mine: boolean };
 export class History<T extends object> {
@@ -173,7 +181,7 @@ export class RoomHost {
   stats = { rejected: 0, badmsg: 0 };
   onChat: ((m: ChatMsg) => void) | null = null;
   private chatAt = new Map<number, number>();
-  private past = new History<{ name: string; text: string }>();
+  private past = new History<{ name: string; text: string; at: number }>();
 
   constructor(private tr: Transport, private hooks: HostHooks, opts: HostOpts) {
     this.code = opts.code;
@@ -284,7 +292,7 @@ export class RoomHost {
     for (const pack of this.past.packs(m.token)) {
       if (!m.peerId) return;
       // ghế có thể đã đổi người, nên chỉ tin của chính họ mới mang số ghế
-      this.tr.send(m.peerId, enc('hist', { lines: pack.map((p) => ({ n: p.n, slot: p.mine ? m.slot : -1, name: p.name, text: p.text, mine: p.mine })) }));
+      this.tr.send(m.peerId, enc('hist', { lines: pack.map((p) => ({ n: p.n, slot: p.mine ? m.slot : -1, name: p.name, text: p.text, at: p.at, mine: p.mine })) }));
     }
   }
 
@@ -317,8 +325,8 @@ export class RoomHost {
     const t = this.clock.now();
     if (t - (this.chatAt.get(from.slot) ?? -1e9) < CHAT_GAP_MS) return;
     this.chatAt.set(from.slot, t);
-    const msg: ChatMsg = { slot: from.slot, name: from.name, text };
-    const n = text.startsWith('~nem:') ? 0 : this.past.add({ name: from.name, text }, from.token); // ném đồ thì không giữ
+    const msg = { slot: from.slot, name: from.name, text, at: Date.now() };
+    const n = text.startsWith('~nem:') ? 0 : this.past.add({ name: from.name, text, at: msg.at }, from.token); // ném đồ thì không giữ
     for (const x of this.members) if (!x.local && x.peerId) this.tr.send(x.peerId, enc('chat', { ...msg, n }));
     this.onChat?.(msg);
   }
@@ -465,7 +473,7 @@ export class RoomClient {
       case 'chat': {
         const text = cleanChat(e.text);
         if (Number.isInteger(e.n)) this.seen = Math.max(this.seen, e.n as number);
-        if (text && Number.isInteger(e.slot)) this.deliver({ slot: e.slot as number, name: sanitizeName(e.name), text });
+        if (text && Number.isInteger(e.slot)) this.deliver({ slot: e.slot as number, name: sanitizeName(e.name), text, at: chatStamp(e.at) });
         return;
       }
       case 'hist': {
@@ -474,7 +482,7 @@ export class RoomClient {
           const text = cleanChat(l?.text);
           if (!text || !Number.isInteger(l.n) || l.n <= this.seen || !Number.isInteger(l.slot)) continue;
           this.seen = l.n;
-          this.deliver({ slot: l.slot, name: sanitizeName(l.name), text, old: true, mine: !!l.mine });
+          this.deliver({ slot: l.slot, name: sanitizeName(l.name), text, at: chatStamp(l.at), old: true, mine: !!l.mine });
         }
         return;
       }

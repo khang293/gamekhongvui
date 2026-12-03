@@ -1,16 +1,24 @@
 // Khung chat và thả biểu cảm nổi ở góc màn hình, dùng chung cho mọi phòng online.
 // Nội dung người khác gửi chỉ được đưa lên trang bằng textContent.
-import { HISTORY_MAX, type ChatMsg } from './room';
+import { HISTORY_MAX, chatTime, type ChatMsg } from './room';
 import { mountThrows, parseThrow, type Seats } from './throwFx';
 
 export interface ChatBox { add(m: ChatMsg, mine: boolean): void; destroy(): void }
 
 const TEXT = {
-  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Người vào sau vẫn đọc được tin cũ khi phòng còn mở.', you: 'Bạn', throwHint: 'Mẹo: bấm vào người khác trên bàn để ném đồ 🍅' },
-  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. People who join later can read earlier ones while the room is open.', you: 'You', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
+  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Người vào sau vẫn đọc được tin cũ khi phòng còn mở.', you: 'Bạn', more: 'Thêm biểu cảm', throwHint: 'Mẹo: bấm vào người khác trên bàn để ném đồ 🍅' },
+  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. People who join later can read earlier ones while the room is open.', you: 'You', more: 'More emoji', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
 };
-const EMOJIS = ['😂', '😎', '😭', '😡', '😱', '👍', '👏', '🤝', '💣', '🔥', '🐷', '🎉'];
-const isEmoji = (t: string) => EMOJIS.includes(t) || ['❤️', '😍', '🎵'].includes(t);
+const EMOJIS = ['😂', '😎', '😭', '😡', '😱', '👍', '👏', '🔥', '❤️', '🎉', '🐷'];
+// bấm ➕ mới hiện, để khung chat không chiếm hết màn hình điện thoại
+const MORE = [
+  '🤣', '😅', '😊', '😍', '🥰', '😘', '😜', '🤪', '🤭', '🤫', '🤔', '🙄',
+  '😏', '😴', '🥱', '🤢', '🤯', '🥳', '🥺', '😤', '🤬', '😈', '🤡', '👻',
+  '💀', '💩', '🙈', '🐔', '🐶', '🐸', '👎', '👌', '✌️', '🤝', '🙏', '💪',
+  '👀', '🫶', '💔', '💯', '💤', '💸', '🍻', '🧋', '🍉', '🎂', '🌹', '🎵',
+  '⚡', '💣', '🏆', '👑', '🎁', '🚀',
+];
+const isEmoji = (t: string) => EMOJIS.includes(t) || MORE.includes(t);
 
 const CSS = `
 .gk-chat { position: fixed; right: 8px; top: 68px; z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
@@ -22,8 +30,11 @@ main:has(#pk-v-lobby) .gk-chat, main:has(#cm-root) .gk-chat { top: 124px; } /* p
 .gk-panel { width: min(300px, calc(100vw - 24px)); padding: 10px; border-radius: 14px; background: #121a2b; color: #fff; border: 1px solid #ffffff33; box-shadow: 0 14px 34px rgba(0,0,0,.45); }
 .gk-log { height: 150px; overflow-y: auto; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .gk-log p { margin: 0 0 4px; } .gk-log p b { color: #ffd54a; margin-right: 6px; } .gk-log p.mine b { color: #8fd3ff; } .gk-log .gk-empty { opacity: .65; font-size: 12.5px; }
+.gk-log p small { margin-right: 6px; font-size: 11px; opacity: .55; font-variant-numeric: tabular-nums; }
 .gk-emo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 8px 0; }
 .gk-emo button { border: 0; background: #ffffff14; border-radius: 8px; font-size: 20px; min-height: 36px; cursor: pointer; }
+.gk-more { max-height: 116px; overflow-y: auto; margin-top: 0; }
+.gk-more[hidden] { display: none; }
 .gk-row { display: flex; gap: 6px; }
 .gk-row input { flex: 1; min-width: 0; min-height: 38px; padding: 4px 10px; border-radius: 9px; border: 1px solid #ffffff44; background: #0b1120; color: #fff; font: inherit; font-size: 16px; }
 .gk-row button { border: 0; border-radius: 9px; padding: 0 12px; background: #4c5ce0; color: #fff; font-weight: 700; cursor: pointer; }
@@ -55,16 +66,25 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?
   const panel = el('div', 'gk-panel');
   panel.hidden = true;
   const log = el('div', 'gk-log');
-  log.appendChild(el('p', 'gk-empty', T.empty));
+  const empty = el('p', 'gk-empty', T.empty);
+  log.appendChild(empty);
   const emo = el('div', 'gk-emo');
-  for (const e of EMOJIS) { const b = el('button', '', e); b.type = 'button'; b.addEventListener('click', () => say(e)); emo.appendChild(b); }
+  const pickInto = (box: HTMLElement) => (e: string) => { const b = el('button', '', e); b.type = 'button'; b.addEventListener('click', () => say(e)); box.appendChild(b); };
+  EMOJIS.forEach(pickInto(emo));
+  const more = el('div', 'gk-emo gk-more');
+  more.hidden = true;
+  MORE.forEach(pickInto(more));
+  const toggle = el('button', '', '➕');
+  toggle.type = 'button'; toggle.title = T.more; toggle.setAttribute('aria-label', T.more); toggle.setAttribute('aria-expanded', 'false');
+  toggle.addEventListener('click', () => { more.hidden = !more.hidden; toggle.textContent = more.hidden ? '➕' : '➖'; toggle.setAttribute('aria-expanded', String(!more.hidden)); });
+  emo.appendChild(toggle);
   const form = el('form', 'gk-row');
   const input = el('input');
   input.type = 'text'; input.maxLength = 120; input.placeholder = T.ph; input.setAttribute('aria-label', T.ph); input.autocomplete = 'off';
   const send = el('button', '', T.send); send.type = 'submit';
   form.append(input, send);
   form.addEventListener('submit', (e) => { e.preventDefault(); const t = input.value.trim(); if (t) { say(t); input.value = ''; } });
-  panel.append(log, emo, form);
+  panel.append(log, emo, more, form);
   if (seats) { const tip = el('p', '', T.throwHint); tip.style.cssText = 'margin:8px 0 0;font-size:12.5px;opacity:.7'; panel.appendChild(tip); }
   const throws = seats ? mountThrows(lang, say, seats) : null;
   const fab = el('button', 'gk-fab', '💬');
@@ -84,9 +104,10 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?
       if (m.old) mine = !!m.mine;
       const th = parseThrow(m.text);
       if (th) { throws?.play(m.slot, th.item, th.to); return; } // ném đồ: chỉ chạy hiệu ứng, không ghi vào chat
-      log.querySelector('.gk-empty')?.remove();
+      empty.remove();
       const who = mine ? T.you : m.name;
       const line = el('p', mine ? 'mine' : '');
+      if (m.at) line.append(el('small', '', chatTime(m.at)));
       line.append(el('b', '', who), document.createTextNode(m.text));
       log.appendChild(line);
       while (log.childElementCount > HISTORY_MAX) log.firstElementChild!.remove();

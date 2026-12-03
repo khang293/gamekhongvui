@@ -1,7 +1,7 @@
 // Ma Sói qua phòng online: máy chủ phòng chạy WGame, gửi cho mỗi người phần họ được biết, chuyển dòng chat theo kênh,
 // và chuyển hộ lời bắt tay thoại (WebRTC) giữa hai người. Tiếng nói không đi qua đây, nó đi thẳng giữa các máy.
 import { WGame, MAX_PLAYERS, type WState, type WLog, type WSettings } from './wolfGame';
-import { RoomHost, RoomClient, History, HISTORY_MAX, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type RejectReason, type JoinInfo } from './net/room';
+import { RoomHost, RoomClient, History, HISTORY_MAX, chatStamp, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type RejectReason, type JoinInfo } from './net/room';
 import { TransportError, type Transport } from './net/transport';
 import { cleanRtc, type Rtc } from './net/voice';
 export type { Rtc };
@@ -24,6 +24,7 @@ export class WNetHost {
       onLog: (line, to) => {
         // giữ lại tin nhắn cho người vào sau: tin cả làng thì ai cũng đọc, tin của bầy Sói và người chết chỉ trả lại đúng người
         if (line.kind !== 'sys') {
+          line = { ...line, at: Date.now() };
           const token = (slot: number) => this.room.members.find((x) => x.slot === slot)?.token || '';
           line = { ...line, n: this.past.add(line, token(line.slot), line.kind === 'chat' ? null : (to || []).map(token).filter(Boolean)) };
         }
@@ -156,12 +157,12 @@ export class WNetClient {
           for (const l of p.lines.slice(0, HISTORY_MAX)) {
             if (!l || !['chat', 'wolf', 'dead'].includes(l.kind) || !int(l.n, 1) || l.n <= this.seen) continue;
             this.seen = l.n;
-            hooks.onLog({ game: 'ms', k: 'log', kind: l.kind, slot: seatOr(l.slot), name: l.name ? sanitizeName(l.name) : '', text: cleanChat(l.text), code: '', old: true });
+            hooks.onLog({ game: 'ms', k: 'log', kind: l.kind, slot: seatOr(l.slot), name: l.name ? sanitizeName(l.name) : '', text: cleanChat(l.text), code: '', at: chatStamp(l.at), old: true });
           }
         } else if (p.k === 'log' && ['chat', 'wolf', 'dead', 'sys'].includes(p.kind)) {
           if (int(p.n, 1)) this.seen = Math.max(this.seen, p.n);
           const code = ['join', 'leave', 'night', 'day', 'vote', 'lovers'].includes(p.code) ? p.code : '';
-          hooks.onLog({ game: 'ms', k: 'log', kind: p.kind, slot: seatOr(p.slot), name: p.name ? sanitizeName(p.name) : '', text: cleanChat(p.text), code });
+          hooks.onLog({ game: 'ms', k: 'log', kind: p.kind, slot: seatOr(p.slot), name: p.name ? sanitizeName(p.name) : '', text: cleanChat(p.text), code, at: chatStamp(p.at) });
         }
       },
       onStatus: (st) => { if (st === 'online') this.seq = -1; hooks.onStatus(st); },
