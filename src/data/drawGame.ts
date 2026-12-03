@@ -126,7 +126,7 @@ export interface DGState {
   round: number; turn: number; drawer: number; mask: string; word: string; choices: string[]; ms: number | null; skipped: boolean;
 }
 export type LogKind = 'chat' | 'secret' | 'close' | 'got' | 'turn' | 'join' | 'leave' | 'word';
-export interface DGLog { game: 'dg'; k: 'log'; kind: LogKind; slot: number; name: string; text: string }
+export interface DGLog { game: 'dg'; k: 'log'; kind: LogKind; slot: number; name: string; text: string; n?: number; old?: boolean }
 
 export interface DGHooks {
   onState(): void;

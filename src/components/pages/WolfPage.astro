@@ -196,7 +196,7 @@ const T = {
   import { WNetHost, WNetClient, type WViewHooks, type Rtc } from '../../data/wolfNet';
   import { RoomVoice, bindTalkButton } from '../../data/net/voice';
   import { FirebaseTransport } from '../../data/net/firebaseTransport';
-  import { normCode, validCode, sanitizeName, RoomError } from '../../data/net/room';
+  import { normCode, validCode, sanitizeName, RoomError, HISTORY_MAX } from '../../data/net/room';
   import { guardLeave } from '../../data/net/leaveGuard';
 
   const root = document.getElementById('ms-root') as HTMLElement;
@@ -255,13 +255,14 @@ const T = {
 
   // ---------- chat ----------
   const logBox = $('ms-log');
-  function addLine(cls: string, text: string, who = '') {
+  function addLine(cls: string, text: string, who = '', old = false) {
     const line = el('p', cls);
     if (who) line.append(el('b', '', who), document.createTextNode(text)); else line.textContent = text;
-    const stick = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+    const stick = !old && (logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40 || (!!cur && who === T.you));
     logBox.appendChild(line);
-    while (logBox.childElementCount > 120) logBox.firstElementChild!.remove();
-    if (stick || (cur && who === T.you)) logBox.scrollTop = logBox.scrollHeight;
+    while (logBox.childElementCount > HISTORY_MAX) logBox.firstElementChild!.remove();
+    if (stick) logBox.scrollTop = logBox.scrollHeight;
+    else if (old) requestAnimationFrame(() => { logBox.scrollTop = logBox.scrollHeight; });
   }
   let nightNo = 0;
   function addLog(l: WLog) {
@@ -274,8 +275,8 @@ const T = {
       return;
     }
     const who = cur && l.slot === cur.mySlot ? T.you : l.name;
-    addLine(l.kind, l.text, l.kind === 'wolf' ? `🐺 ${who}` : l.kind === 'dead' ? `👻 ${who}` : who);
-    if (cur && l.slot !== cur.mySlot) sfx.play('tap', 0.3);
+    addLine(l.kind, l.text, l.kind === 'wolf' ? `🐺 ${who}` : l.kind === 'dead' ? `👻 ${who}` : who, l.old);
+    if (!l.old && cur && l.slot !== cur.mySlot) sfx.play('tap', 0.3);
   }
   const msgIn = $('ms-msg') as HTMLInputElement;
   $('ms-form').addEventListener('submit', (e) => {

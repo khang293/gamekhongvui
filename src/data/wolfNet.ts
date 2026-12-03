@@ -1,7 +1,7 @@
 // Ma Sói qua phòng online: máy chủ phòng chạy WGame, gửi cho mỗi người phần họ được biết, chuyển dòng chat theo kênh,
 // và chuyển hộ lời bắt tay thoại (WebRTC) giữa hai người. Tiếng nói không đi qua đây, nó đi thẳng giữa các máy.
 import { WGame, MAX_PLAYERS, type WState, type WLog, type WSettings } from './wolfGame';
-import { RoomHost, RoomClient, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type RejectReason, type JoinInfo } from './net/room';
+import { RoomHost, RoomClient, History, HISTORY_MAX, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type RejectReason, type JoinInfo } from './net/room';
 import { TransportError, type Transport } from './net/transport';
 import { cleanRtc, type Rtc } from './net/voice';
 export type { Rtc };
@@ -17,10 +17,16 @@ export class WNetHost {
   game: WGame;
   room: RoomHost;
   closed = false;
+  private past = new History<WLog>();
   private constructor(tr: Transport, clock: Clock, hostName: string, code: string, private view: WViewHooks) {
     this.game = new WGame({
       onState: () => this.publish(),
       onLog: (line, to) => {
+        // giữ lại tin nhắn cho người vào sau: tin cả làng thì ai cũng đọc, tin của bầy Sói và người chết chỉ trả lại đúng người
+        if (line.kind !== 'sys') {
+          const token = (slot: number) => this.room.members.find((x) => x.slot === slot)?.token || '';
+          line = { ...line, n: this.past.add(line, token(line.slot), line.kind === 'chat' ? null : (to || []).map(token).filter(Boolean)) };
+        }
         for (const m of this.room.members) {
           if (to && !to.includes(m.slot)) continue;
           if (m.local) this.view.onLog(line); else if (m.online) this.room.send(m, line);
@@ -35,6 +41,7 @@ export class WNetHost {
         if (re) this.game.markOnline(m.slot, true);
         this.game.join(m.slot, m.name);
         this.publish();
+        for (const pack of this.past.packs(m.token)) this.room.send(m, { game: 'ms', k: 'hist', lines: pack.map((l) => ({ ...l, slot: l.mine ? m.slot : -1 })) });
       },
       onOnline: (m, on) => {
         if (m.local) return;
@@ -88,6 +95,7 @@ export class WNetHost {
   start() {
     if (this.game.running()) return false;
     this.dropOffline();
+    this.past.clear(); // ván mới thì màn chat của mọi người cũng được xóa
     return this.game.start();
   }
   again() {
@@ -131,6 +139,7 @@ export function validState(s: any): WState | null {
 export class WNetClient {
   rc: RoomClient;
   private seq = -1;
+  private seen = 0; // số thứ tự dòng chat mới nhất đã nhận
   info: JoinInfo | null = null;
   constructor(factory: () => Transport, hooks: WViewHooks & { onStatus(st: 'online' | 'lost'): void; onClosed(r: RejectReason): void }, clock: Clock = realClock) {
     this.rc = new RoomClient(factory, {
@@ -143,7 +152,14 @@ export class WNetClient {
         } else if (p.k === 'rtc') {
           const m = cleanRtc(p);
           if (m && seat(p.from)) hooks.onRtc({ from: p.from, ...m });
+        } else if (p.k === 'hist' && Array.isArray(p.lines)) {
+          for (const l of p.lines.slice(0, HISTORY_MAX)) {
+            if (!l || !['chat', 'wolf', 'dead'].includes(l.kind) || !int(l.n, 1) || l.n <= this.seen) continue;
+            this.seen = l.n;
+            hooks.onLog({ game: 'ms', k: 'log', kind: l.kind, slot: seatOr(l.slot), name: l.name ? sanitizeName(l.name) : '', text: cleanChat(l.text), code: '', old: true });
+          }
         } else if (p.k === 'log' && ['chat', 'wolf', 'dead', 'sys'].includes(p.kind)) {
+          if (int(p.n, 1)) this.seen = Math.max(this.seen, p.n);
           const code = ['join', 'leave', 'night', 'day', 'vote', 'lovers'].includes(p.code) ? p.code : '';
           hooks.onLog({ game: 'ms', k: 'log', kind: p.kind, slot: seatOr(p.slot), name: p.name ? sanitizeName(p.name) : '', text: cleanChat(p.text), code });
         }

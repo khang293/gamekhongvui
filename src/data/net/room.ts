@@ -6,7 +6,7 @@ import { TransportError, type Transport } from './transport';
 
 export const PROTOCOL = 1;
 export const MAX_MSG = 16384;                // ký tự tối đa của một tin nhắn
-export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // bỏ I, L, O, 0, 1 cho khỏi nhầm
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVXYZ23456789'; // bỏ I, L, O, 0, 1 cho khỏi nhầm, bỏ W vì khó đọc cho nhau
 export const CODE_LEN = 5;
 export const peerIdOf = (code: string) => 'gkv-' + code;
 
@@ -72,7 +72,7 @@ export type RejectReason = 'version' | 'full' | 'started' | 'noroom' | 'timeout'
 export class RoomError extends Error { constructor(public reason: RejectReason, msg?: string) { super(msg || reason); } }
 
 type Env = { v: number; t: string; [k: string]: unknown };
-const TYPES = new Set(['hello', 'welcome', 'reject', 'ping', 'pong', 'g', 'chat', 'closed', 'bye']);
+const TYPES = new Set(['hello', 'welcome', 'reject', 'ping', 'pong', 'g', 'chat', 'hist', 'closed', 'bye']);
 
 /** Đọc và kiểm tra một tin nhắn thô. Trả null nếu hỏng, quá dài hoặc sai dạng. */
 export function parseEnvelope(raw: unknown): Env | null {
@@ -90,11 +90,46 @@ const enc = (t: string, rest: Record<string, unknown> = {}) => JSON.stringify({ 
 // Khách gửi {t:'chat', text}; chủ phòng làm sạch, hạn chế tốc độ rồi phát cho mọi người kèm ghế và tên người gửi.
 export const CHAT_MAX = 120;
 export const CHAT_GAP_MS = 700;
-export interface ChatMsg { slot: number; name: string; text: string }
+export interface ChatMsg {
+  slot: number; name: string; text: string;
+  old?: boolean;  // tin gửi lại cho người vào sau: không kêu, không hiện bong bóng
+  mine?: boolean; // tin cũ do chính người này gửi
+}
 /** Bỏ ký tự điều khiển, gộp khoảng trắng, cắt tối đa CHAT_MAX ký tự. Chỉ được hiển thị bằng textContent. */
 export function cleanChat(s: unknown): string {
   const t = (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
   return [...t].slice(0, CHAT_MAX).join('');
+}
+
+// ---------- Tin cũ cho người vào sau ----------
+// Chủ phòng giữ tạm trong bộ nhớ (không lưu trên máy chủ), phòng đóng là mất.
+export const HISTORY_MAX = 2000; // coi như giữ hết một buổi chơi; có chặn trên để phòng mở cả ngày không phình mãi
+const PACK_CHARS = 11000; // mỗi gói gửi lại phải nhỏ hơn MAX_MSG
+export type Past<T> = T & { n: number; mine: boolean };
+export class History<T extends object> {
+  private items: { n: number; from: string; to: Set<string> | null; line: T }[] = [];
+  private seq = 0;
+  /** from = mã nối lại của người gửi; to = mã những người được đọc (null = cả phòng, kể cả người vào sau). Trả số thứ tự. */
+  add(line: T, from: string, to: string[] | null = null): number {
+    this.items.push({ n: ++this.seq, from, to: to && new Set(to), line });
+    if (this.items.length > HISTORY_MAX) this.items.shift();
+    return this.seq;
+  }
+  /** Những dòng người này được đọc, chia thành các gói vừa một tin nhắn. */
+  packs(token: string): Past<T>[][] {
+    const out: Past<T>[][] = [];
+    let size = PACK_CHARS;
+    for (const x of this.items) {
+      if (x.to && !x.to.has(token)) continue;
+      const line = { ...x.line, n: x.n, mine: x.from === token };
+      const len = JSON.stringify(line).length + 1;
+      if (size + len > PACK_CHARS) { out.push([]); size = 0; }
+      out[out.length - 1].push(line);
+      size += len;
+    }
+    return out;
+  }
+  clear() { this.items = []; }
 }
 
 // ---------- Chủ phòng ----------
@@ -138,6 +173,7 @@ export class RoomHost {
   stats = { rejected: 0, badmsg: 0 };
   onChat: ((m: ChatMsg) => void) | null = null;
   private chatAt = new Map<number, number>();
+  private past = new History<{ name: string; text: string }>();
 
   constructor(private tr: Transport, private hooks: HostHooks, opts: HostOpts) {
     this.code = opts.code;
@@ -222,6 +258,7 @@ export class RoomHost {
       this.tr.send(from, enc('welcome', { slot: old.slot, token: old.token, code: this.code, name: old.name, reconnect: true }));
       this.setOnline(old, true);
       this.hooks.onJoin(old, true);
+      this.sendPast(old);
       return;
     }
     if (this.hooks.canJoin() !== 'ok') return this.reject(from, 'started');
@@ -240,6 +277,15 @@ export class RoomHost {
     this.members.push(nm); this.byPeer.set(from, nm);
     this.tr.send(from, enc('welcome', { slot, token: nm.token, code: this.code, name, reconnect: false }));
     this.hooks.onJoin(nm, false);
+    this.sendPast(nm);
+  }
+
+  private sendPast(m: Member) {
+    for (const pack of this.past.packs(m.token)) {
+      if (!m.peerId) return;
+      // ghế có thể đã đổi người, nên chỉ tin của chính họ mới mang số ghế
+      this.tr.send(m.peerId, enc('hist', { lines: pack.map((p) => ({ n: p.n, slot: p.mine ? m.slot : -1, name: p.name, text: p.text, mine: p.mine })) }));
+    }
   }
 
   private keeps(): boolean { return this.hooks.keepSeat ? this.hooks.keepSeat() : this.hooks.canJoin() === 'started'; }
@@ -272,7 +318,8 @@ export class RoomHost {
     if (t - (this.chatAt.get(from.slot) ?? -1e9) < CHAT_GAP_MS) return;
     this.chatAt.set(from.slot, t);
     const msg: ChatMsg = { slot: from.slot, name: from.name, text };
-    for (const x of this.members) if (!x.local && x.peerId) this.tr.send(x.peerId, enc('chat', { ...msg }));
+    const n = text.startsWith('~nem:') ? 0 : this.past.add({ name: from.name, text }, from.token); // ném đồ thì không giữ
+    for (const x of this.members) if (!x.local && x.peerId) this.tr.send(x.peerId, enc('chat', { ...msg, n }));
     this.onChat?.(msg);
   }
   /** Chủ phòng nói */
@@ -332,7 +379,19 @@ const seatStore = {
 export class RoomClient {
   status: 'idle' | 'connecting' | 'online' | 'lost' | 'closed' = 'idle';
   info: JoinInfo | null = null;
-  onChat: ((m: ChatMsg) => void) | null = null;
+  private chatCb: ((m: ChatMsg) => void) | null = null;
+  private held: ChatMsg[] = [];   // tin tới trước khi trang mở khung chat
+  private seen = 0;               // số thứ tự tin mới nhất đã nhận, để nối lại không bị lặp
+  get onChat() { return this.chatCb; }
+  set onChat(cb: ((m: ChatMsg) => void) | null) {
+    this.chatCb = cb;
+    if (cb) for (const m of this.held.splice(0)) cb(m);
+  }
+  private deliver(m: ChatMsg) {
+    if (this.chatCb) return this.chatCb(m);
+    this.held.push(m);
+    if (this.held.length > HISTORY_MAX) this.held.shift();
+  }
   private tr: Transport | null = null;
   private hostId = '';
   private myName = '';
@@ -405,7 +464,18 @@ export class RoomClient {
       case 'g': this.hooks.onGame(e.p); return;
       case 'chat': {
         const text = cleanChat(e.text);
-        if (text && Number.isInteger(e.slot)) this.onChat?.({ slot: e.slot as number, name: sanitizeName(e.name), text });
+        if (Number.isInteger(e.n)) this.seen = Math.max(this.seen, e.n as number);
+        if (text && Number.isInteger(e.slot)) this.deliver({ slot: e.slot as number, name: sanitizeName(e.name), text });
+        return;
+      }
+      case 'hist': {
+        if (!Array.isArray(e.lines)) return;
+        for (const l of e.lines.slice(0, HISTORY_MAX) as any[]) {
+          const text = cleanChat(l?.text);
+          if (!text || !Number.isInteger(l.n) || l.n <= this.seen || !Number.isInteger(l.slot)) continue;
+          this.seen = l.n;
+          this.deliver({ slot: l.slot, name: sanitizeName(l.name), text, old: true, mine: !!l.mine });
+        }
         return;
       }
       case 'closed': this.finish(String(e.reason || 'hostLeft') as RejectReason); return;

@@ -1,13 +1,13 @@
 // Khung chat và thả biểu cảm nổi ở góc màn hình, dùng chung cho mọi phòng online.
 // Nội dung người khác gửi chỉ được đưa lên trang bằng textContent.
-import type { ChatMsg } from './room';
+import { HISTORY_MAX, type ChatMsg } from './room';
 import { mountThrows, parseThrow, type Seats } from './throwFx';
 
 export interface ChatBox { add(m: ChatMsg, mine: boolean): void; destroy(): void }
 
 const TEXT = {
-  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Tin nhắn chỉ hiện trong phòng, không được lưu lại.', you: 'Bạn', throwHint: 'Mẹo: bấm vào người khác trên bàn để ném đồ 🍅' },
-  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. Messages stay in the room and are not saved.', you: 'You', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
+  vi: { open: 'Chat và biểu cảm', ph: 'Nhắn gì đó...', send: 'Gửi', close: 'Đóng', empty: 'Chưa có tin nào. Người vào sau vẫn đọc được tin cũ khi phòng còn mở.', you: 'Bạn', throwHint: 'Mẹo: bấm vào người khác trên bàn để ném đồ 🍅' },
+  en: { open: 'Chat and reactions', ph: 'Say something...', send: 'Send', close: 'Close', empty: 'No messages yet. People who join later can read earlier ones while the room is open.', you: 'You', throwHint: 'Tip: tap another player at the table to throw things 🍅' },
 };
 const EMOJIS = ['😂', '😎', '😭', '😡', '😱', '👍', '👏', '🤝', '💣', '🔥', '🐷', '🎉'];
 const isEmoji = (t: string) => EMOJIS.includes(t) || ['❤️', '😍', '🎵'].includes(t);
@@ -70,7 +70,7 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?
   const fab = el('button', 'gk-fab', '💬');
   fab.type = 'button'; fab.setAttribute('aria-label', T.open); fab.title = T.open;
   const badge = el('b'); badge.hidden = true; fab.appendChild(badge);
-  let unread = 0;
+  let unread = 0, settling = false;
   const paint = () => { badge.hidden = !unread; badge.textContent = String(unread > 9 ? '9+' : unread); };
   fab.addEventListener('click', () => {
     panel.hidden = !panel.hidden;
@@ -81,6 +81,7 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?
 
   return {
     add(m, mine) {
+      if (m.old) mine = !!m.mine;
       const th = parseThrow(m.text);
       if (th) { throws?.play(m.slot, th.item, th.to); return; } // ném đồ: chỉ chạy hiệu ứng, không ghi vào chat
       log.querySelector('.gk-empty')?.remove();
@@ -88,9 +89,10 @@ export function mountChat(lang: 'vi' | 'en', say: (text: string) => void, seats?
       const line = el('p', mine ? 'mine' : '');
       line.append(el('b', '', who), document.createTextNode(m.text));
       log.appendChild(line);
-      while (log.childElementCount > 50) log.firstElementChild!.remove();
-      log.scrollTop = log.scrollHeight;
-      if (!panel.hidden) return;
+      while (log.childElementCount > HISTORY_MAX) log.firstElementChild!.remove();
+      if (!m.old) log.scrollTop = log.scrollHeight;
+      else if (!settling) { settling = true; requestAnimationFrame(() => { settling = false; log.scrollTop = log.scrollHeight; }); } // cả nghìn tin cũ: chỉ cuộn một lần
+      if (m.old || !panel.hidden) return; // tin cũ chỉ nằm trong khung chat
       // đang đóng khung chat: biểu cảm nảy to, lời nhắn hiện bong bóng
       const t = el('div', 'gk-toast' + (isEmoji(m.text) ? ' big' : ''));
       if (isEmoji(m.text)) t.append(document.createTextNode(m.text), el('b', '', who));

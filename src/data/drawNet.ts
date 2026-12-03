@@ -1,6 +1,6 @@
 // Vẽ và đoán chữ qua phòng online: máy chủ phòng chạy DGGame, gửi cho mỗi người trạng thái riêng, dòng chat và nét vẽ.
 import { DGGame, cleanOp, packOps, MAX_PLAYERS, type DGState, type DGLog, type DGSettings, type Op } from './drawGame';
-import { RoomHost, RoomClient, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type Member, type RejectReason, type JoinInfo } from './net/room';
+import { RoomHost, RoomClient, History, HISTORY_MAX, makeCode, normCode, sanitizeName, cleanChat, realClock, type Clock, type Member, type RejectReason, type JoinInfo } from './net/room';
 import { TransportError, type Transport } from './net/transport';
 
 const AWAY_REMOVE_MS = 600000; // giữ ghế và điểm 10 phút cho người rời hay mất mạng
@@ -15,10 +15,16 @@ export class DGNetHost {
   game: DGGame;
   room: RoomHost;
   closed = false;
+  private past = new History<DGLog>();
   private constructor(tr: Transport, private clock: Clock, hostName: string, code: string, private view: DGViewHooks) {
     this.game = new DGGame({
       onState: () => this.publish(),
       onLog: (line, to) => {
+        // giữ lại cho người vào sau; dòng chỉ một số người được đọc thì chỉ gửi lại cho đúng họ
+        if (['chat', 'secret', 'got', 'word'].includes(line.kind)) {
+          const token = (slot: number) => this.room.members.find((x) => x.slot === slot)?.token || '';
+          line = { ...line, n: this.past.add(line, token(line.slot), to ? to.map(token).filter(Boolean) : null) };
+        }
         for (const m of this.room.members) {
           if (to && !to.includes(m.slot)) continue;
           if (m.local) this.view.onLog(line); else if (m.online) this.room.send(m, line);
@@ -38,6 +44,7 @@ export class DGNetHost {
       onJoin: (m, re) => {
         if (re) this.game.markOnline(m.slot, true); else this.game.join(m.slot, m.name);
         this.publish();
+        for (const pack of this.past.packs(m.token)) this.room.send(m, { game: 'dg', k: 'hist', lines: pack.map((l) => ({ ...l, slot: l.mine ? m.slot : -1 })) });
         // người mới hoặc nối lại: gửi bức vẽ đang có (người vẽ nối lại cũng cần)
         this.sendOps(m, [], true);
         for (const pack of packOps(this.game.ops)) this.sendOps(m, pack, false);
@@ -116,6 +123,7 @@ const LOGS = ['chat', 'secret', 'close', 'got', 'turn', 'join', 'leave', 'word']
 export class DGNetClient {
   rc: RoomClient;
   private seq = -1;
+  private seen = 0; // số thứ tự dòng chat mới nhất đã nhận
   info: JoinInfo | null = null;
   constructor(factory: () => Transport, hooks: DGViewHooks & { onStatus(st: 'online' | 'lost'): void; onClosed(r: RejectReason): void }, clock: Clock = realClock) {
     this.rc = new RoomClient(factory, {
@@ -130,7 +138,14 @@ export class DGNetClient {
           const ops = p.ops.map(cleanOp).filter(Boolean) as Op[];
           hooks.onOps(ops, !!p.reset);
         } else if (p.k === 'log' && LOGS.includes(p.kind) && int(p.slot, 0, MAX_PLAYERS - 1)) {
+          if (int(p.n, 1)) this.seen = Math.max(this.seen, p.n);
           hooks.onLog({ game: 'dg', k: 'log', kind: p.kind, slot: p.slot, name: sanitizeName(p.name), text: cleanChat(p.text) });
+        } else if (p.k === 'hist' && Array.isArray(p.lines)) {
+          for (const l of p.lines.slice(0, HISTORY_MAX)) {
+            if (!l || !['chat', 'secret', 'got', 'word'].includes(l.kind) || !int(l.slot, -1, MAX_PLAYERS - 1) || !int(l.n, 1) || l.n <= this.seen) continue;
+            this.seen = l.n;
+            hooks.onLog({ game: 'dg', k: 'log', kind: l.kind, slot: l.slot, name: sanitizeName(l.name), text: cleanChat(l.text), old: true });
+          }
         }
       },
       onStatus: (st) => { if (st === 'online') this.seq = -1; hooks.onStatus(st); },

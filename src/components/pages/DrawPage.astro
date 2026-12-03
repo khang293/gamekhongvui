@@ -11,7 +11,7 @@ const T = {
   vi: {
     title: 'Vẽ và Đoán Chữ', sub: 'Một người vẽ, cả phòng gõ đoán. Đoán càng nhanh càng nhiều điểm. Phòng online 2 đến 8 người.',
     h: 'Chơi với bạn bè', namePh: 'Tên của bạn', create: 'Tạo phòng', codePh: 'Mã phòng', join: 'Vào phòng', connecting: 'Đang kết nối...', defName: 'Người chơi',
-    note: 'Phòng online chạy qua máy chủ Firebase của Google. Máy chủ phòng giữ từ cần đoán nên chỉ chơi với người quen. Tin nhắn chỉ hiện trong phòng, không được lưu lại.',
+    note: 'Phòng online chạy qua máy chủ Firebase của Google. Máy chủ phòng giữ từ cần đoán nên chỉ chơi với người quen. Tin nhắn không lưu trên máy chủ; người vào sau đọc được tin cũ khi phòng còn mở.',
     roomCode: 'Mã phòng', copyCode: 'Chép mã', copyLink: 'Chép link mời', copied: 'Đã chép', rounds: 'Số vòng (mỗi vòng ai cũng được vẽ một lần)', time: 'Thời gian vẽ mỗi lượt (giây)', words: 'Bộ từ', wordsVi: 'Tiếng Việt', wordsEn: 'Tiếng Anh',
     startRoom: 'Bắt đầu', needTwo: 'Cần ít nhất 2 người để bắt đầu.', waitHost: 'Chờ chủ phòng bắt đầu', leave: 'Rời phòng', leaveConfirm: 'Rời phòng? Nếu bạn là chủ phòng, phòng sẽ đóng.', hostTag: 'Chủ phòng', you: 'Bạn',
     round: 'Vòng {a}/{b}', letters: 'chữ', choosing: '{n} đang chọn từ...', pick: 'Chọn một từ để vẽ', youDraw: 'Bạn vẽ:', drawing: '{n} đang vẽ',
@@ -32,7 +32,7 @@ const T = {
   en: {
     title: 'Draw & Guess', sub: 'One player draws, everyone else types guesses. The faster you guess, the more you score. Online rooms for 2 to 8.',
     h: 'Play with friends', namePh: 'Your name', create: 'Create room', codePh: 'Room code', join: 'Join', connecting: 'Connecting...', defName: 'Player',
-    note: 'Online rooms run through Google Firebase. The host device holds the secret word, so only play with people you know. Messages stay in the room and are not saved.',
+    note: 'Online rooms run through Google Firebase. The host device holds the secret word, so only play with people you know. Messages are not stored on a server; people who join later can read earlier ones while the room is open.',
     roomCode: 'Room code', copyCode: 'Copy code', copyLink: 'Copy invite link', copied: 'Copied', rounds: 'Rounds (everyone draws once per round)', time: 'Drawing time per turn (seconds)', words: 'Word list', wordsVi: 'Vietnamese', wordsEn: 'English',
     startRoom: 'Start', needTwo: 'At least 2 players are needed to start.', waitHost: 'Waiting for the host to start', leave: 'Leave room', leaveConfirm: 'Leave the room? If you are the host, the room closes.', hostTag: 'Host', you: 'You',
     round: 'Round {a}/{b}', letters: 'letters', choosing: '{n} is picking a word...', pick: 'Pick a word to draw', youDraw: 'You draw:', drawing: '{n} is drawing',
@@ -126,7 +126,7 @@ const EMOJIS = ['😂', '😭', '😱', '👍', '👏', '🔥', '🎨', '🤔'];
   import { COLORS, SIZES, W, H, MAX_PIECE, applyOp, type Op, type DGState, type DGLog } from '../../data/drawGame';
   import { DGNetHost, DGNetClient, type DGViewHooks } from '../../data/drawNet';
   import { FirebaseTransport } from '../../data/net/firebaseTransport';
-  import { normCode, validCode, sanitizeName, RoomError } from '../../data/net/room';
+  import { normCode, validCode, sanitizeName, RoomError, HISTORY_MAX } from '../../data/net/room';
   import { guardLeave } from '../../data/net/leaveGuard';
 
   const root = document.getElementById('dg-root') as HTMLElement;
@@ -262,12 +262,13 @@ const EMOJIS = ['😂', '😭', '😱', '👍', '👏', '🔥', '🎨', '🤔'];
     else if (l.kind === 'got') line.textContent = mine ? T.lGotMe : fmt(T.lGot, { n: who });
     else if (l.kind === 'word') line.textContent = fmt(T.lWord, { t: l.text });
     else line.textContent = fmt(l.kind === 'turn' ? T.lTurn : l.kind === 'join' ? T.lJoin : T.lLeave, { n: who });
-    if (l.kind === 'got') sfx.play(mine ? 'correct' : 'pop', mine ? 0.8 : 0.5);
-    else if (l.kind === 'close') sfx.play('select', 0.5);
-    const stick = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+    if (!l.old && l.kind === 'got') sfx.play(mine ? 'correct' : 'pop', mine ? 0.8 : 0.5);
+    else if (!l.old && l.kind === 'close') sfx.play('select', 0.5);
+    const stick = !l.old && logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
     logBox.appendChild(line);
-    while (logBox.childElementCount > 80) logBox.firstElementChild!.remove();
+    while (logBox.childElementCount > HISTORY_MAX) logBox.firstElementChild!.remove();
     if (stick) logBox.scrollTop = logBox.scrollHeight;
+    else if (l.old) requestAnimationFrame(() => { logBox.scrollTop = logBox.scrollHeight; });
   }
   const guessIn = $('dg-guess') as HTMLInputElement;
   $('dg-form').addEventListener('submit', (e) => {
