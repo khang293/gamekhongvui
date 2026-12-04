@@ -9,6 +9,7 @@ export const MAX_POS = 86400;
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export interface Track { key: number; vid: string; title: string; by: string }
+export interface WatchDump { queue: Track[]; cur: number; playing: boolean; pos: number; by: string; ended: boolean; nextKey: number; seq: number }
 export interface WatchState {
   game: 'wt'; k: 'st'; seq: number; code: string; mySlot: number;
   people: { slot: number; name: string; voice: number }[];
@@ -147,6 +148,27 @@ export class WatchRoom {
     return true;
   }
   private ended = false; // bài cuối đã phát hết
+
+  /** Gói danh sách và vị trí để trao cho máy chủ mới. */
+  dump(): WatchDump {
+    return { queue: this.queue.map((t) => ({ ...t })), cur: this.cur, playing: this.playing, pos: this.position(), by: this.by, ended: this.ended, nextKey: this.nextKey, seq: this.seq };
+  }
+  /** elapsed = số giây đã trôi từ lúc gói, để nhạc không bị lùi lại. */
+  load(d: any, elapsed = 0) {
+    const queue: Track[] = [];
+    for (const t of Array.isArray(d?.queue) ? d.queue.slice(0, MAX_QUEUE) : []) {
+      if (t && Number.isInteger(t.key) && t.key > 0 && videoId(t.vid) === t.vid) queue.push({ key: t.key, vid: t.vid, title: cleanTitle(t.title), by: sanitizeName(t.by) });
+    }
+    this.queue = queue;
+    this.cur = queue.some((t) => t.key === d?.cur) ? d.cur : 0;
+    const playing = !!d?.playing && !!this.cur;
+    this.set((num(d?.pos) ?? 0) + (playing ? Math.max(0, Math.min(60, elapsed)) : 0), playing);
+    this.by = d?.by ? sanitizeName(d.by) : '';
+    this.ended = !!d?.ended;
+    if (Number.isInteger(d?.seq)) this.seq = Math.max(this.seq, d.seq); // khách bỏ qua trạng thái có số nhỏ hơn số đã nhận
+    this.nextKey = Math.max(Number.isInteger(d?.nextKey) ? d.nextKey : 1, ...queue.map((t) => t.key + 1));
+    this.notify();
+  }
 
   stateFor(slot: number): WatchState {
     return {

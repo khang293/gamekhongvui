@@ -72,7 +72,7 @@ export type RejectReason = 'version' | 'full' | 'started' | 'noroom' | 'timeout'
 export class RoomError extends Error { constructor(public reason: RejectReason, msg?: string) { super(msg || reason); } }
 
 type Env = { v: number; t: string; [k: string]: unknown };
-const TYPES = new Set(['hello', 'welcome', 'reject', 'ping', 'pong', 'g', 'chat', 'hist', 'closed', 'bye']);
+const TYPES = new Set(['hello', 'welcome', 'reject', 'ping', 'pong', 'g', 'chat', 'hist', 'closed', 'bye', 'moved']);
 
 /** Đọc và kiểm tra một tin nhắn thô. Trả null nếu hỏng, quá dài hoặc sai dạng. */
 export function parseEnvelope(raw: unknown): Env | null {
@@ -138,6 +138,39 @@ export class History<T extends object> {
     return out;
   }
   clear() { this.items = []; }
+  /** Gói lại và nạp lại khi trao chủ phòng. Giữ nguyên số thứ tự để khách không nhận trùng. */
+  dump(): PastDump<T> { return { seq: this.seq, items: this.items.map((x) => [x.n, x.from, x.to && [...x.to], x.line]) }; }
+  load(d: PastDump<T>) {
+    this.seq = d.seq;
+    this.items = d.items.slice(-HISTORY_MAX).map(([n, from, to, line]) => ({ n, from, to: to && new Set(to), line }));
+  }
+}
+export type PastDump<T> = { seq: number; items: [number, string, string[] | null, T][] };
+
+// ---------- Trao chủ phòng ----------
+/** Những gì phòng chung phải mang sang máy chủ mới: ai ngồi đâu (kèm mã nối lại) và tin cũ. Người nhận luôn ngồi ghế 0. */
+export interface RoomDump {
+  members: { slot: number; name: string; token: string }[];
+  past: PastDump<{ name: string; text: string; at: number }>;
+}
+const WAIT_BACK_MS = 30000; // máy chủ mới giữ ghế chờ mọi người nối lại chừng này
+/** Kiểm tra gói nhận từ máy chủ cũ. */
+export function cleanDump(d: any): RoomDump | null {
+  if (!d || !Array.isArray(d.members) || !d.past || !Array.isArray(d.past.items) || !Number.isInteger(d.past.seq)) return null;
+  const members: RoomDump['members'] = [];
+  for (const m of d.members.slice(0, 64)) {
+    if (!m || !Number.isInteger(m.slot) || m.slot < 0 || m.slot > 63 || !TOKEN_RE.test(String(m.token))) return null;
+    if (members.some((x) => x.slot === m.slot || x.token === m.token)) return null;
+    members.push({ slot: m.slot, name: sanitizeName(m.name), token: m.token });
+  }
+  if (!members.some((m) => m.slot === 0)) return null;
+  const items: RoomDump['past']['items'] = [];
+  for (const x of d.past.items.slice(-HISTORY_MAX)) {
+    if (!Array.isArray(x) || !Number.isInteger(x[0]) || typeof x[1] !== 'string') continue;
+    const text = cleanChat(x[3]?.text);
+    if (text) items.push([x[0], x[1], null, { name: sanitizeName(x[3].name), text, at: chatStamp(x[3].at) || 0 }]);
+  }
+  return { members, past: { seq: d.past.seq, items } };
 }
 
 // ---------- Chủ phòng ----------
@@ -145,6 +178,7 @@ export interface Member {
   slot: number; name: string; token: string; peerId: string | null;
   online: boolean; lastSeen: number; offlineSince: number; local: boolean;
   left?: boolean; // đã bấm rời giữa ván, ghế còn giữ cho họ
+  waiting?: boolean; // vừa đổi máy chủ, đang chờ người này nối lại
 }
 export interface HostHooks {
   /** 'ok' khi còn cho vào (sảnh), 'started' khi ván đã bắt đầu (chỉ người cũ có token được nối lại) */
@@ -163,6 +197,7 @@ export interface HostHooks {
 export interface HostOpts {
   code: string; hostName: string; clock?: Clock; maxSlots?: number;
   heartbeatMs?: number; timeoutMs?: number; helloMs?: number;
+  restore?: RoomDump; // nhận chủ phòng từ máy khác
 }
 
 export class RoomHost {
@@ -192,6 +227,13 @@ export class RoomHost {
     this.helloMs = opts.helloMs ?? 10000;
     const me: Member = { slot: 0, name: sanitizeName(opts.hostName), token: newToken(), peerId: null, online: true, lastSeen: this.clock.now(), offlineSince: 0, local: true };
     this.members.push(me);
+    if (opts.restore) {
+      for (const r of opts.restore.members) {
+        if (r.slot === 0) { me.name = r.name; me.token = r.token; continue; }
+        this.members.push({ ...r, peerId: null, online: false, lastSeen: this.clock.now(), offlineSince: this.clock.now(), local: false, waiting: true });
+      }
+      this.past.load(opts.restore.past);
+    }
   }
   get host(): Member { return this.members[0]; }
 
@@ -262,7 +304,7 @@ export class RoomHost {
     if (old) {
       if (old.peerId && old.peerId !== from) { const op = old.peerId; this.byPeer.delete(op); old.peerId = null; this.tr.disconnect(op); }
       this.pending.get(from)?.(); this.pending.delete(from);
-      old.peerId = from; old.lastSeen = this.clock.now(); old.left = false; this.byPeer.set(from, old);
+      old.peerId = from; old.lastSeen = this.clock.now(); old.left = false; old.waiting = false; this.byPeer.set(from, old);
       this.tr.send(from, enc('welcome', { slot: old.slot, token: old.token, code: this.code, name: old.name, reconnect: true }));
       this.setOnline(old, true);
       this.hooks.onJoin(old, true);
@@ -310,6 +352,7 @@ export class RoomHost {
   private beat() {
     if (this.closed) return;
     const t = this.clock.now();
+    for (const m of [...this.members]) if (m.waiting && !m.online && t - m.offlineSince > WAIT_BACK_MS) this.removeMember(m, 'left');
     // ván đã xong, về phòng chờ: bỏ ghế của người đã rời
     if (!this.keeps()) for (const m of [...this.members]) if (m.left && !m.online) this.removeMember(m, 'left');
     for (const m of [...this.members]) {
@@ -332,6 +375,25 @@ export class RoomHost {
   }
   /** Chủ phòng nói */
   say(text: string) { this.chat(this.host, text); }
+  /** Máy vừa nhận chủ phòng: đưa tin cũ lên khung chat của chính mình. */
+  replay() {
+    for (const p of this.past.packs(this.host.token).flat()) this.onChat?.({ slot: p.mine ? 0 : -1, name: p.name, text: p.text, at: p.at, old: true, mine: p.mine });
+  }
+  /** Gói phòng để trao cho một người: họ về ghế 0, mình sang ghế của họ. */
+  dumpFor(to: Member): RoomDump {
+    const members = this.members.filter((m) => m.local || m.online).map((m) => ({ slot: m === to ? 0 : m.local ? to.slot : m.slot, name: m.name, token: m.token }));
+    return { members, past: this.past.dump() };
+  }
+  /** Đã trao xong: báo mọi người nối lại vào máy chủ mới rồi nhả mã phòng (không gửi 'closed'). */
+  moveAway(to: Member) {
+    if (this.closed) return;
+    for (const m of this.members) if (!m.local && m.peerId) this.tr.send(m.peerId, enc('moved', { you: m === to }));
+    this.closed = true;
+    this.stopBeat?.();
+    for (const c of this.pending.values()) c();
+    this.pending.clear();
+    this.clock.after(() => this.tr.close(), 400);
+  }
 
   removeMember(m: Member, why: 'left' | 'kicked') {
     if (m.local) return;
@@ -372,6 +434,8 @@ export interface ClientHooks {
   onGame(payload: any): void;
   onStatus(status: 'online' | 'lost'): void;
   onClosed(reason: RejectReason): void;
+  /** chủ phòng vừa được trao đi; you = mình là người nhận. Trả true nếu trang tự lo tiếp, không cần nối lại */
+  onMoved?(you: boolean): boolean;
 }
 export interface JoinInfo { slot: number; token: string; code: string; name: string; reconnect: boolean }
 
@@ -407,6 +471,7 @@ export class RoomClient {
   private stopBeat: (() => void) | null = null;
   private recoTimer: (() => void) | null = null;
   private lostAt = 0;
+  private movingUntil = 0; // đang đổi máy chủ: chưa thấy phòng thì cứ thử lại
   private code = '';
   private readonly remember = () => { if (this.info?.token && this.code) seatStore.set(this.code, this.info.token); };
 
@@ -487,8 +552,22 @@ export class RoomClient {
         return;
       }
       case 'closed': this.finish(String(e.reason || 'hostLeft') as RejectReason); return;
+      case 'moved': {
+        if (this.hooks.onMoved?.(!!e.you)) { this.detach(); return; }
+        this.movingUntil = this.clock.now() + 30000;
+        this.connectionLost();
+        return;
+      }
       default: return;
     }
+  }
+  /** Bỏ kết nối mà không báo rời (máy này sắp thành chủ phòng). */
+  private detach() {
+    if (this.status === 'closed') return;
+    this.status = 'closed';
+    this.forget(false);
+    this.stopBeat?.(); this.recoTimer?.();
+    try { this.tr?.close(); } catch {}
   }
 
   private beat() {
@@ -514,7 +593,8 @@ export class RoomClient {
         this.hooks.onStatus('online');
       } catch (e) {
         const r = e instanceof RoomError ? e.reason : 'network';
-        if (r === 'noroom' || r === 'closed' || r === 'started' || r === 'full' || r === 'version') { this.finish('closed'); return; }
+        const waitNewHost = (r === 'noroom' || r === 'closed') && this.clock.now() < this.movingUntil;
+        if (!waitNewHost && (r === 'noroom' || r === 'closed' || r === 'started' || r === 'full' || r === 'version')) { this.finish('closed'); return; }
         this.tryRecover();
       }
     }, this.opts.retryMs ?? 3000);
